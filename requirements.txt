@@ -1,0 +1,4 @@
+torch
+numpy
+pandas
+transformers>=4.56  # E3 (evals/naming.py) only; from_pretrained(dtype=...) needs >= 4.56; tested with 5.24.1
