@@ -1,4 +1,3 @@
 data/
-ckpt/
-out/
+out/logs/
 __pycache__/
