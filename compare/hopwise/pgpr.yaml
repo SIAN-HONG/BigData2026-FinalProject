@@ -1,0 +1,2 @@
+epochs: 50
+eval_batch_size: 256

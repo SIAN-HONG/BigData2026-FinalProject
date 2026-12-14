@@ -1,0 +1,15 @@
+# PEARLM, closer to the original repo (Chris1nexus/pearlm): longer training + its generation args
+epochs: 20
+stopping_step: 3
+train_batch_size: 256
+eval_batch_size: 64
+learning_rate: 2e-4
+path_generation_args:
+  paths_per_user: 30
+  num_beams: 30
+  num_beam_groups: 5
+  diversity_penalty: 0.3
+  length_penalty: 0.0
+  top_k: ~
+  top_p: ~
+  do_sample: False

@@ -1,0 +1,72 @@
+Namespace(model_name='SASRec_SAE', model_mode='')
+--------------------------------------------- BEGIN: 2026-12-09 08:43:42 ---------------------------------------------
+
+===========================================
+ Arguments          | Values               
+===========================================
+ batch_size         | 16                  
+ data_appendix      |                     
+ dataset            | ML_1MTOPK           
+ dropout            | 0                   
+ early_stop         | 10                  
+ emb_size           | 64                  
+ epoch              | 50                  
+ eval_batch_size    | 256                 
+ gpu                | 7                   
+ history_max        | 20                  
+ l2                 | 1e-06               
+ lr                 | 0.0001              
+ main_metric        |                     
+ num_heads          | 1                   
+ num_layers         | 1                   
+ num_neg            | 1                   
+ num_workers        | 5                   
+ optimizer          | Adam                
+ random_seed        | 0                   
+ recsae_model_path  | ../model/SASRec_S...
+ result_data_path   | ../log/SASRec_SAE...
+ sae_k              | 8                   
+ sae_lr             | 5e-05               
+ sae_scale_size     | 16                  
+ sae_train          | 0                   
+ save_final_results | 1                   
+ test_all           | 1                   
+ topk               | 5,10,20,50          
+===========================================
+Device: cuda
+Load corpus from ../data/MovieLens_1M/ML_1MTOPK/SeqReader.pkl
+#params: 354624
+SASRec_SAE(
+  (i_embeddings): Embedding(3126, 64)
+  (p_embeddings): Embedding(21, 64)
+  (transformer_block): ModuleList(
+    (0): TransformerLayer(
+      (masked_attn_head): MultiHeadAttention(
+        (q_linear): Linear(in_features=64, out_features=64, bias=True)
+        (k_linear): Linear(in_features=64, out_features=64, bias=True)
+        (v_linear): Linear(in_features=64, out_features=64, bias=True)
+      )
+      (layer_norm1): LayerNorm((64,), eps=1e-05, elementwise_affine=True, bias=True)
+      (dropout1): Dropout(p=0, inplace=False)
+      (linear1): Linear(in_features=64, out_features=64, bias=True)
+      (linear2): Linear(in_features=64, out_features=64, bias=True)
+      (layer_norm2): LayerNorm((64,), eps=1e-05, elementwise_affine=True, bias=True)
+      (dropout2): Dropout(p=0, inplace=False)
+    )
+  )
+  (sae_module): SAE(
+    (encoder): Linear(in_features=64, out_features=1024, bias=True)
+  )
+)
+Prepare dev:   0%|          | 0/2562 [00:00<?, ?it/s]                                                     Prepare test:   0%|          | 0/2874 [00:00<?, ?it/s]                                                      Load model from ../model/SASRec_SAE/SASRec_SAE__ML_1MTOPK__0__lr=0.0001__l2=1e-06__emb_size=64__num_layers=1__num_heads=1__sae_lr=5e-05__sae_k=8__sae_scale_size=16__batch_size=16.pt
+Predict:   0%|                                                               | 0/11 [00:00<?, ?it/s]                                                                                                          SAE loss=0.2967
+
+Dev  After Training: (HR@5:0.0777,NDCG@5:0.0523,HR@10:0.1202,NDCG@10:0.0661,HR@20:0.1776,NDCG@20:0.0805,HR@50:0.2994,NDCG@50:0.1046)
+Predict:   0%|                                                               | 0/12 [00:00<?, ?it/s]                                                                                                          SAE loss=0.2832
+[RecSAE Runner] save activation data
+../log/SASRec_SAE/result_file/SASRec_SAE__ML_1MTOPK__0__lr=0.0001__l2=1e-06__emb_size=64__num_layers=1__num_heads=1__sae_lr=5e-05__sae_k=8__sae_scale_size=16__batch_size=16_activation.csv
+
+Test After Training: (HR@5:0.0919,NDCG@5:0.0612,HR@10:0.1409,NDCG@10:0.0768,HR@20:0.2175,NDCG@20:0.0961,HR@50:0.3326,NDCG@50:0.1189)
+Saving top-100 recommendation results to: ../log/SASRec_SAE/result_file/SASRec_SAE__ML_1MTOPK__0__lr=0.0001__l2=1e-06__emb_size=64__num_layers=1__num_heads=1__sae_lr=5e-05__sae_k=8__sae_scale_size=16__batch_size=16_prediction.csv
+Predict:   0%|                                                               | 0/12 [00:00<?, ?it/s]                                                                                                          SAE loss=0.2832
+test Prediction results saved!

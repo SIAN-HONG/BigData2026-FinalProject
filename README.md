@@ -22,6 +22,7 @@ recircuit/         library
   circuit.py       Tracer: edges + features, IG ranking, patching; cut / restore of a deleted item (E2)
   rank.py          node rankings: ig (ours), grad, size, attn_weight, random, edges / features only
   metrics.py       NDCG, bootstrap CI
+compare/           baselines (TRACE, RecSAE, PGPR, PEARLM) on the same tests; see compare/README.md
 evals/             E1-E3, run as modules from this folder
   recon.py         E1 ranking reconstruction
   restore.py       E2 score recovery

@@ -1,0 +1,226 @@
+09 Dec 12:04    INFO  ['.venv/bin/hopwise', 'train', '--model', 'PEARLM', '--dataset', 'ml-1m_small', '--config-files', 'repro/ml1m_common.yaml', 'hopwise/properties/quick_start_config/knowledge_path_base.yaml', 'repro/pearlm_orig.yaml', '--gpu_id=3']
+09 Dec 12:04    INFO  
+General Hyper Parameters:
+gpu_id = 3
+use_gpu = True
+seed = 2024
+state = INFO
+reproducibility = True
+data_path = <project>/baselines/hopwise/dataset/recsysdatasets/ml-1m_small
+checkpoint_dir = <project>/baselines/hopwise/repro/saved
+show_progress = True
+save_dataset = False
+dataset_save_path = None
+save_dataloaders = False
+dataloaders_save_path = None
+log_wandb = False
+
+Training Hyper Parameters:
+epochs = 3
+train_batch_size = 256
+learner = adam
+learning_rate = 0.0002
+train_neg_sample_args = {'distribution': 'uniform', 'sample_num': 'none', 'alpha': 1.0, 'dynamic': False, 'candidate_num': 0}
+eval_step = 1
+stopping_step = 10
+clip_grad_norm = None
+weight_decay = 0.01
+loss_decimal_place = 4
+
+Evaluation Hyper Parameters:
+eval_args = {'split': {'RS': [0.6, 0.2, 0.2]}, 'order': 'TO', 'group_by': 'user', 'mode': {'valid': 'full', 'test': 'full'}}
+repeatable = False
+metrics = ['NDCG', 'MRR', 'Precision', 'Recall', 'Hit']
+topk = [10]
+valid_metric = ndcg@10
+valid_metric_bigger = True
+eval_batch_size = 64
+metric_decimal_place = 4
+
+Dataset Hyper Parameters:
+field_separator = 	
+seq_separator =  
+USER_ID_FIELD = user_id
+ITEM_ID_FIELD = item_id
+RATING_FIELD = rating
+TIME_FIELD = timestamp
+seq_len = None
+LABEL_FIELD = label
+threshold = None
+NEG_PREFIX = neg_
+load_col = {'inter': ['user_id', 'item_id', 'rating', 'timestamp'], 'kg': ['head_id', 'relation_id', 'tail_id'], 'link': ['item_id', 'entity_id']}
+unload_col = None
+unused_col = None
+additional_feat_suffix = None
+rm_dup_inter = None
+val_interval = None
+filter_inter_by_user_or_item = True
+user_inter_num_interval = [0,inf)
+item_inter_num_interval = [0,inf)
+alias_of_user_id = None
+alias_of_item_id = None
+alias_of_entity_id = None
+alias_of_relation_id = None
+preload_weight = None
+normalize_field = None
+normalize_all = None
+ITEM_LIST_LENGTH_FIELD = item_length
+LIST_SUFFIX = _list
+MAX_ITEM_LIST_LENGTH = 50
+POSITION_FIELD = position_id
+HEAD_ENTITY_ID_FIELD = head_id
+TAIL_ENTITY_ID_FIELD = tail_id
+RELATION_ID_FIELD = relation_id
+ENTITY_ID_FIELD = entity_id
+benchmark_filename = None
+
+Other Hyper Parameters: 
+worker = 0
+wandb_project = hopwise
+progress_bar_rich = True
+shuffle = True
+weight_precision = torch.float32
+require_pow = False
+enable_amp = False
+enable_scaler = False
+transform = None
+numerical_features = []
+preload_weight_path = None
+discretization = None
+ui_relation = [UI-Relation]
+kg_reverse_r = False
+entity_kg_num_interval = [0,inf)
+relation_kg_num_interval = [0,inf)
+path_hop_length = 3
+MAX_PATHS_PER_USER = 250
+context_length = 9
+path_sample_args = {'temporal_causality': False, 'collaborative_path': True, 'strategy': 'constrained-rw', 'path_token_separator': ' ', 'restrict_by_phase': True, 'MAX_CONSECUTIVE_INVALID': 10, 'MAX_RW_TRIES_PER_IID': 1, 'MAX_RW_PATHS_PER_HOP': 1}
+tokenizer = {'model': 'WordLevel', 'special_tokens': {'mask_token': '[MASK]', 'unk_token': '[UNK]', 'pad_token': '[PAD]', 'eos_token': '[EOS]', 'bos_token': '[BOS]', 'sep_token': '[SEP]', 'cls_token': '[CLS]'}}
+MODEL_TYPE = ModelType.PATH_LANGUAGE_MODELING
+path_generation_args = {'paths_per_user': 10, 'num_beams': 20, 'num_beam_groups': 5, 'diversity_penalty': 0.3, 'length_penalty': 0.0, 'top_k': None, 'top_p': None, 'do_sample': False}
+sequence_postprocessor = BeamSearch
+warmup_steps = 250
+embedding_size = 768
+num_heads = 12
+num_layers = 6
+use_kg_token_types = True
+base_model = distilgpt2
+MODEL_INPUT_TYPE = InputType.PATHWISE
+eval_type = EvaluatorType.RANKING
+single_spec = True
+local_rank = 0
+device = cuda
+valid_neg_sample_args = {'distribution': 'uniform', 'sample_num': 'none'}
+test_neg_sample_args = {'distribution': 'uniform', 'sample_num': 'none'}
+
+
+09 Dec 12:04    INFO  ml-1m_small
+The number of users: 6041
+Average actions of users: 154.1746688741722
+The number of items: 2978
+Average actions of items: 312.80315754114883
+The number of inters: 931215
+The sparsity of the dataset: 94.82373581288995%
+Remain Fields: ['entity_id', 'user_id', 'item_id', 'rating', 'timestamp', 'head_id', 'relation_id', 'tail_id']
+The number of entities: 13755
+The number of relations: 13
+The number of triples: 205521
+The number of items that have been linked to KG: 2977
+The number of items that have not been linked to KG: 1
+The sparsity of the KG: 0.999916441302308
+The sparsity of the KG (relation-aware): 0.9989137369300031
+The average degree of entities in the KG: 29.88309705561614
+The average degree of items in the KG: 69.036278132348
+The number of hops used for path sampling: 3
+Maximum number of paths sampled per user: 250
+The path sampling strategy: constrained-rw
+The tokenizer model: WordLevel
+<project>/baselines/hopwise/hopwise/data/dataset/dataset.py:2073: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  new_data[k] = torch.LongTensor(value)
+09 Dec 12:04    INFO  Preparing batch data for constrained-rw...
+<project>/baselines/hopwise/hopwise/utils/logger.py:44: TqdmExperimentalWarning: rich is experimental/alpha
+  return self.progress_bar(*args, **kwargs)
+KG Path Sampling (constrained-rw) 100% ━━━━━━ 15,10… [ 0:00:… < 0:00… , 1,671… ]
+                                                                        it/s    
+<project>/baselines/hopwise/hopwise/utils/logger.py:44: TqdmExperimentalWarning: rich is experimental/alpha
+  return self.progress_bar(*args, **kwargs)
+Phase Filtering (constrained-rw) 100% ━━━━━━ 12,04… [ 0:00:… < 0:00:… , 262,3… ]
+                                                                        it/s    
+Path Validation (constrained-rw) 100% ━━━━━━ 1,501… [ 0:00:… < 0:00:… , 807,9… ]
+                                                                        it/s    
+09 Dec 12:07    INFO  [Training]: train_batch_size = [256] train_neg_sample_args: [{'distribution': 'uniform', 'sample_num': 'none', 'alpha': 1.0, 'dynamic': False, 'candidate_num': 0}]
+09 Dec 12:07    INFO  [Evaluation]: eval_batch_size = [64] eval_args: [{'split': {'RS': [0.6, 0.2, 0.2]}, 'order': 'TO', 'group_by': 'user', 'mode': {'valid': 'full', 'test': 'full'}}]
+The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+09 Dec 12:07    INFO  PEARLM(
+  (transformer): GPT2Model(
+    (wte): Embedding(19819, 768)
+    (wpe): Embedding(9, 768)
+    (drop): Dropout(p=0.1, inplace=False)
+    (h): ModuleList(
+      (0-5): 6 x GPT2Block(
+        (ln_1): LayerNorm((768,), eps=1e-05, elementwise_affine=True)
+        (attn): GPT2Attention(
+          (c_attn): Conv1D(nf=2304, nx=768)
+          (c_proj): Conv1D(nf=768, nx=768)
+          (attn_dropout): Dropout(p=0.1, inplace=False)
+          (resid_dropout): Dropout(p=0.1, inplace=False)
+        )
+        (ln_2): LayerNorm((768,), eps=1e-05, elementwise_affine=True)
+        (mlp): GPT2MLP(
+          (c_fc): Conv1D(nf=3072, nx=768)
+          (c_proj): Conv1D(nf=768, nx=3072)
+          (act): NewGELUActivation()
+          (dropout): Dropout(p=0.1, inplace=False)
+        )
+      )
+    )
+    (ln_f): LayerNorm((768,), eps=1e-05, elementwise_affine=True)
+  )
+  (lm_head): Linear(in_features=768, out_features=19819, bias=False)
+  (loss): CrossEntropyLoss()
+)
+Trainable parameters: 57756672
+09 Dec 12:07    INFO  FLOPs: 45729792.0
+<project>/baselines/hopwise/hopwise/utils/logger.py:44: TqdmExperimentalWarning: rich is experimental/alpha
+  return self.progress_bar(*args, **kwargs)
+Train     0 100% ━━━━━━━━━━━━━━━━━━━ 4,150/4,150  [ 0:08:34 < 0:00:00 , 8 it/s ]
+09 Dec 12:15    INFO  epoch 1 training [time: 514.88s, train loss: 3.4752]
+Group Beam Search was moved to a `custom_generate` repo: https://hf.co/transformers-community/group-beam-search. To prevent loss of backward compatibility, add `custom_generate='transformers-community/group-beam-search'` to your `generate` call before v4.62.0.
+Evaluate    100% ━━━━━━━━━━━━━━━━━━━━━━━━━ 95/95  [ 0:03:36 < 0:00:00 , 0 it/s ]
+09 Dec 12:19    INFO  epoch 1 evaluating [time: 216.67s, valid_score: 0.059600]
+09 Dec 12:19    INFO  valid result: 
+ndcg@10 : 0.0596    mrr@10 : 0.1624    precision@10 : 0.0434    recall@10 : 0.0278    hit@10 : 0.3238
+09 Dec 12:19    INFO  Saving current: <project>/baselines/hopwise/repro/saved/hopwise-distilgpt2-PEARLM-Dec-09-2026_12-07-18.pth
+09 Dec 12:19    INFO  HuggingFace model is saved at: <project>/baselines/hopwise/repro/saved/huggingface-distilgpt2-PEARLM-Dec-09-2026_12-07-18.pth
+<project>/baselines/hopwise/hopwise/utils/logger.py:44: TqdmExperimentalWarning: rich is experimental/alpha
+  return self.progress_bar(*args, **kwargs)
+Train     1 100% ━━━━━━━━━━━━━━━━━━━ 4,150/4,150  [ 0:08:35 < 0:00:00 , 8 it/s ]
+09 Dec 12:28    INFO  epoch 2 training [time: 515.61s, train loss: 3.3222]
+Evaluate    100% ━━━━━━━━━━━━━━━━━━━━━━━━━ 95/95  [ 0:04:32 < 0:00:00 , 0 it/s ]
+09 Dec 12:32    INFO  epoch 2 evaluating [time: 272.59s, valid_score: 0.054000]
+09 Dec 12:32    INFO  valid result: 
+ndcg@10 : 0.054    mrr@10 : 0.1493    precision@10 : 0.039    recall@10 : 0.0242    hit@10 : 0.2939
+Train     2 100% ━━━━━━━━━━━━━━━━━━━ 4,150/4,150  [ 0:09:28 < 0:00:00 , 7 it/s ]
+09 Dec 12:42    INFO  epoch 3 training [time: 575.47s, train loss: 3.2698]
+<project>/baselines/hopwise/hopwise/utils/logger.py:44: TqdmExperimentalWarning: rich is experimental/alpha
+  return self.progress_bar(*args, **kwargs)
+Evaluate    100% ━━━━━━━━━━━━━━━━━━━━━━━━━ 95/95  [ 0:04:32 < 0:00:00 , 0 it/s ]
+09 Dec 12:46    INFO  epoch 3 evaluating [time: 272.72s, valid_score: 0.049200]
+09 Dec 12:46    INFO  valid result: 
+ndcg@10 : 0.0492    mrr@10 : 0.1359    precision@10 : 0.0365    recall@10 : 0.0215    hit@10 : 0.277
+There were missing keys in the checkpoint model loaded: ['lm_head.weight'].
+09 Dec 12:47    INFO  best valid result: [ndcg@10]: 0.0596 [mrr@10]: 0.1624 [precision@10]: 0.0434 [recall@10]: 0.0278 [hit@10]: 0.3238 
+There were missing keys in the checkpoint model loaded: ['lm_head.weight'].
+09 Dec 12:47    INFO  Loading model structure and parameters from <project>/baselines/hopwise/repro/saved/huggingface-distilgpt2-PEARLM-Dec-09-2026_12-07-18.pth/checkpoint-4150
+Evaluate    100% ━━━━━━━━━━━━━━━━━━━━━━━━━ 95/95  [ 0:04:12 < 0:00:00 , 0 it/s ]
+09 Dec 12:51    INFO  The running environment of this training is as follows:
++-------------+-----------------+
+| Environment |      Usage      |
++=============+=================+
+| CPU         |     41.30 %     |
++-------------+-----------------+
+| GPU         | 3.05 G/44.39 G  |
++-------------+-----------------+
+| Memory      | 3.46 G/503.51 G |
++-------------+-----------------+
+09 Dec 12:51    INFO  test result: [ndcg@10]: 0.0507 [mrr@10]: 0.1426 [precision@10]: 0.038 [recall@10]: 0.0201 [hit@10]: 0.2864 
