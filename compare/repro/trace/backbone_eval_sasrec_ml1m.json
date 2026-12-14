@@ -1,0 +1,16 @@
+{
+  "schema": "backbone_eval.v1",
+  "generated_at": "2026-12-08T07:11:29Z",
+  "device": "cuda",
+  "models": {
+    "sasrec": {
+      "ml-1m": {
+        "hr10": 0.3079470198675497,
+        "ndcg10": 0.17754961362737692,
+        "num_users": 6040,
+        "num_items": 3416,
+        "eval_seconds": 2.81
+      }
+    }
+  }
+}

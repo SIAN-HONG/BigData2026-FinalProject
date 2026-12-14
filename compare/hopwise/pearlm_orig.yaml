@@ -1,0 +1,5 @@
+# PEARLM training budget of the original repo (pathlm/models/lm/pearlm_main.py defaults)
+epochs: 3
+train_batch_size: 256
+eval_batch_size: 64
+learning_rate: 2e-4

@@ -1,0 +1,14 @@
+# ML1M (PEARLM paper setting): per-user chronological 60/20/20 split, full ranking, top-10
+data_path: dataset/recsysdatasets  # relative to the hopwise checkout
+gpu_id: 0
+reproducibility: True
+eval_args:
+  split: {'RS': [0.6, 0.2, 0.2]}
+  group_by: user
+  order: TO
+  mode: full
+metrics: ["NDCG", "MRR", "Precision", "Recall", "Hit"]
+topk: [10]
+valid_metric: ndcg@10
+checkpoint_dir: repro/saved
+log_wandb: False

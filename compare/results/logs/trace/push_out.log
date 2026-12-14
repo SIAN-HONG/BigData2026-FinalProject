@@ -1,0 +1,181 @@
+[15:11:49] push_out beam seed 42
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running beam explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=42)
+  Results (seed=42):
+    Hamming=1.00
+    Queries=134
+    ΔNLL=-0.0173
+    Time=10.5s
+
+Saved summary to ./results/summary_sasrec_ml-1m_beam_pushout_top1.json
+[15:12:06] push_out ga seed 42
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running ga explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=42)
+  Results (seed=42):
+    Hamming=1.98
+    Queries=328
+    ΔNLL=0.1198
+    Time=10.4s
+
+Saved summary to ./results/summary_sasrec_ml-1m_ga_pushout_top1.json
+[15:12:22] push_out greedy seed 42
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running greedy explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=42)
+  Results (seed=42):
+    Hamming=1.00
+    Queries=1453
+    ΔNLL=0.1768
+    Time=32.1s
+
+Saved summary to ./results/summary_sasrec_ml-1m_greedy_pushout_top1.json
+[15:13:00] push_out random seed 42
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running random explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=42)
+  Results (seed=42):
+    Hamming=1.00
+    Queries=1
+    ΔNLL=0.2357
+    Time=1.0s
+
+Saved summary to ./results/summary_sasrec_ml-1m_random_pushout_top1.json
+[15:13:06] push_out beam seed 43
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running beam explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=43)
+  Results (seed=43):
+    Hamming=1.00
+    Queries=133
+    ΔNLL=-0.0206
+    Time=11.0s
+
+Saved summary to ./results/summary_sasrec_ml-1m_beam_pushout_top1.json
+[15:13:23] push_out ga seed 43
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running ga explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=43)
+  Results (seed=43):
+    Hamming=2.07
+    Queries=336
+    ΔNLL=0.1239
+    Time=10.4s
+
+Saved summary to ./results/summary_sasrec_ml-1m_ga_pushout_top1.json
+[15:13:39] push_out greedy seed 43
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running greedy explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=43)
+  Results (seed=43):
+    Hamming=1.00
+    Queries=1434
+    ΔNLL=0.1699
+    Time=33.6s
+
+Saved summary to ./results/summary_sasrec_ml-1m_greedy_pushout_top1.json
+[15:14:18] push_out random seed 43
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running random explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=43)
+  Results (seed=43):
+    Hamming=1.00
+    Queries=1
+    ΔNLL=0.3186
+    Time=1.0s
+
+Saved summary to ./results/summary_sasrec_ml-1m_random_pushout_top1.json
+[15:14:25] push_out beam seed 44
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running beam explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=44)
+  Results (seed=44):
+    Hamming=1.00
+    Queries=134
+    ΔNLL=-0.0194
+    Time=10.0s
+
+Saved summary to ./results/summary_sasrec_ml-1m_beam_pushout_top1.json
+[15:14:40] push_out ga seed 44
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running ga explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=44)
+  Results (seed=44):
+    Hamming=2.00
+    Queries=332
+    ΔNLL=0.1183
+    Time=10.2s
+
+Saved summary to ./results/summary_sasrec_ml-1m_ga_pushout_top1.json
+[15:14:57] push_out greedy seed 44
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running greedy explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=44)
+  Results (seed=44):
+    Hamming=1.00
+    Queries=1470
+    ΔNLL=0.1607
+    Time=34.3s
+
+Saved summary to ./results/summary_sasrec_ml-1m_greedy_pushout_top1.json
+[15:15:36] push_out random seed 44
+Loaded sasrec trained on ml-1m
+
+============================================================
+Running random explainer on sasrec/ml-1m
+============================================================
+
+  Seed 1/1 (seed=44)
+  Results (seed=44):
+    Hamming=1.00
+    Queries=1
+    ΔNLL=0.2194
+    Time=1.1s
+
+Saved summary to ./results/summary_sasrec_ml-1m_random_pushout_top1.json
+[15:15:43] all done push_out

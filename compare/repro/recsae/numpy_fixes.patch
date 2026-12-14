@@ -1,0 +1,70 @@
+diff --git a/src/models/BaseModel.py b/src/models/BaseModel.py
+index df4b9a6..4d7c976 100644
+--- a/src/models/BaseModel.py
++++ b/src/models/BaseModel.py
+@@ -138,12 +138,12 @@ class BaseModel(nn.Module):
+ 				if isinstance(feed_dicts[0][key], np.ndarray):
+ 					tmp_list = [len(d[key]) for d in feed_dicts]
+ 					if any([tmp_list[0] != l for l in tmp_list]):
+-						stack_val = np.array([d[key] for d in feed_dicts], dtype=np.object)
++						stack_val = np.array([d[key] for d in feed_dicts], dtype=object)
+ 					else:
+ 						stack_val = np.array([d[key] for d in feed_dicts])
+ 				else:
+ 					stack_val = np.array([d[key] for d in feed_dicts])
+-				if stack_val.dtype == np.object:  # inconsistent length (e.g., history)
++				if stack_val.dtype == object:  # inconsistent length (e.g., history)
+ 					feed_dict[key] = pad_sequence([torch.from_numpy(x) for x in stack_val], batch_first=True)
+ 				else:
+ 					feed_dict[key] = torch.from_numpy(stack_val)
+diff --git a/src/models/sequential/SASRec.py b/src/models/sequential/SASRec.py
+index 079d84c..91b21dc 100644
+--- a/src/models/sequential/SASRec.py
++++ b/src/models/sequential/SASRec.py
+@@ -72,7 +72,7 @@ class SASRecBase(object):
+ 		his_vectors = his_vectors + pos_vectors
+ 
+ 		# Self-attention
+-		causality_mask = np.tril(np.ones((1, 1, seq_len, seq_len), dtype=np.int))
++		causality_mask = np.tril(np.ones((1, 1, seq_len, seq_len), dtype=int))
+ 		attn_mask = torch.from_numpy(causality_mask).to(self.device)
+ 		# attn_mask = valid_his.view(batch_size, 1, 1, seq_len)
+ 		for block in self.transformer_block:
+@@ -184,7 +184,7 @@ class SASRec_SAE(SASRec):
+ 		his_vectors = his_vectors + pos_vectors
+ 
+ 		# Self-attention
+-		causality_mask = np.tril(np.ones((1, 1, seq_len, seq_len), dtype=np.int))
++		causality_mask = np.tril(np.ones((1, 1, seq_len, seq_len), dtype=int))
+ 		attn_mask = torch.from_numpy(causality_mask).to(self.device)
+ 		# attn_mask = valid_his.view(batch_size, 1, 1, seq_len)
+ 		for block in self.transformer_block:
+diff --git a/src/models/sequential/TiSASRec.py b/src/models/sequential/TiSASRec.py
+index 3e22037..1a7792b 100644
+--- a/src/models/sequential/TiSASRec.py
++++ b/src/models/sequential/TiSASRec.py
+@@ -91,7 +91,7 @@ class TiSASRec(SequentialModel):
+         inter_v = self.t_v_embeddings(interval_matrix)
+ 
+         # Self-attention
+-        causality_mask = np.tril(np.ones((1, 1, seq_len, seq_len), dtype=np.int))
++        causality_mask = np.tril(np.ones((1, 1, seq_len, seq_len), dtype=int))
+         attn_mask = torch.from_numpy(causality_mask).to(self.device)
+         # attn_mask = valid_his.view(batch_size, 1, 1, seq_len)
+         for block in self.transformer_block:
+diff --git a/src/utils/utils.py b/src/utils/utils.py
+index c8629f9..4dd1f36 100644
+--- a/src/utils/utils.py
++++ b/src/utils/utils.py
+@@ -62,9 +62,9 @@ def format_metric(result_dict: Dict[str, Any]) -> str:
+ 		for metric in np.sort(metrics):
+ 			name = '{}@{}'.format(metric, topk)
+ 			m = result_dict[name] if topk != 'All' else result_dict[metric]
+-			if type(m) is float or type(m) is np.float or type(m) is np.float32 or type(m) is np.float64:
++			if type(m) is float or type(m) is float or type(m) is np.float32 or type(m) is np.float64:
+ 				format_str.append('{}:{:<.4f}'.format(name, m))
+-			elif type(m) is int or type(m) is np.int or type(m) is np.int32 or type(m) is np.int64:
++			elif type(m) is int or type(m) is int or type(m) is np.int32 or type(m) is np.int64:
+ 				format_str.append('{}:{}'.format(name, m))
+ 	return ','.join(format_str)
+ 
