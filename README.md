@@ -1,19 +1,24 @@
-# recircuit: circuit tracing on a sequential recommender
+# recircuit: films -> concepts -> recommendation on a sequential recommender
 
-We trace why a SASRec recommender (2-layer transformer over a user's item history) ranks its top item first.
-A user's circuit is built from two kinds of nodes at the last position: **attention edges** (one head's contribution
-from one earlier item) and **transcoder features** (sparse features that replace each MLP). Every node is ranked by
-integrated gradients from its mean value to its actual value; the top-K nodes are the circuit, and all other nodes are
-set to their mean. Three evaluations test the circuits, each against baseline dictionaries (SAE, standard SAE, PCA,
-MLP neurons) and baseline rankings (gradient, size, attention weight, random). Datasets: MovieLens-1M and four Amazon
-Reviews 2023 categories (Baby, Pet, Electronics, Books).
+We explain why a SASRec recommender (2-layer transformer over a user's item history) ranks its top item first, in
+three layers: which **films** in the history matter (exact Shapley values over the last 12), which **concepts** they
+feed (transcoder features that replace each MLP, ranked by signed integrated gradients), and how much of each concept
+each film carries. The evaluations ask two separate questions of the concept layer, against baseline dictionaries
+(SAE, standard SAE, PCA, MLP neurons, random directions):
+
+- **Faithfulness** (E1, E2): do the top-K units carry the model's decision? Tested under mean, zero and resample baselines.
+- **Alignment** (concept AUC): does a single unit track a human label (genre / category)? Checked by randomizing the model.
+
+The film layer (exact Shapley) is benchmarked with 9 other item-level explainers (DEL / INS at K films).
+Datasets: MovieLens-1M and Amazon Reviews 2023 Baby, Pet, Electronics (Books is supported but unused); 3 model seeds each.
 
 ## Folder map
 
 ```
 download.sh        raw data -> data/
 train.py           train SASRec -> ckpt/sasrec_<data>_s<seed>.pt
-trace.py           one user's circuit, printed + json (the slides' Terminator example)
+run_all.sh         every result in out/ from scratch (data, 12 models + ML-1M widths, evals, tables, figures)
+trace.py           one user's three-layer explanation (films -> concepts -> recommendation), printed + json
 recircuit/         library
   config.py        model, dictionary and circuit hyperparameters (eval constants: top of each eval file)
   data.py          datasets, fit / held user split
@@ -21,41 +26,69 @@ recircuit/         library
   dicts.py         transcoder (ours) + baseline dictionaries, cached in ckpt/dicts/
   circuit.py       Tracer: edges + features, IG ranking, patching; cut / restore of a deleted item (E2)
   rank.py          node rankings: ig (ours), grad, size, attn_weight, random, edges / features only
+  explain.py       the three-layer explanation used by trace.py
   metrics.py       NDCG, bootstrap CI
-evals/             E1-E3, run as modules from this folder
+evals/             run as modules from this folder
   recon.py         E1 ranking reconstruction
   restore.py       E2 score recovery
+  items.py         film level: 10 item explainers, DEL / INS at K films
+  concept.py       concept AUC (alignment) per dictionary, linear probe as ceiling
+  sanity.py        concept AUC on an untrained model of the same architecture
+  concept_del.py   concept level: delete the explanation's top-K concepts (DEL@K); does the top concept match the item's genre?
+  steer.py         concept steering: turn one genre's concept up, share of that genre in the top-10
   naming.py        E3 name validity (LLM)
+analysis/          read out/*.json only
+  e1_paired.py     E1 paired tests, tc vs each baseline (arg: mean | zero | resample)
+  e2_paired.py     E2 paired tests (arg: IG baseline)
+  items_table.py   film-level table
+  concept_table.py concept deletion / type match / steering tables
+  figures.py       every slide figure -> out/fig/*.png
+  explain_fig.py   one user's explanation (from trace.py's json) -> out/fig/explain_<data>_u<user>.png
 ```
 
 ## Setup
 
 ```
-pip install -r requirements.txt     # torch, numpy, pandas; transformers is only needed for E3
+pip install -r requirements.txt     # torch, numpy, pandas, scipy, scikit-learn, matplotlib; transformers only for E3
 ```
 
-Tested with torch 2.11.0, numpy 2.4.6, pandas 3.1.0, transformers 5.24.1.
+Tested with torch 2.11.0, numpy 2.4.6, pandas 3.1.0, scipy 1.17.1, scikit-learn 1.9.1, matplotlib 3.11.2, transformers 5.24.1.
 
 All commands run from this folder.
 
 ## Commands, in order
+
+Everything at once (one GPU, a few hours; see Time and GPU): `CUDA_VISIBLE_DEVICES=N bash run_all.sh`. One step at a time:
 
 ```
 bash download.sh [-j N] [ml1m baby pet elec books]   # no name = all; -j N = N files at once (default 4)
 python train.py ml1m --seed 0                        # Amazon sets are preprocessed on first load
 python -m evals.recon ml1m                           # E1
 python -m evals.restore ml1m                         # E2
+python -m evals.items ml1m                           # film level
+python -m evals.concept ml1m                         # concept AUC
+python -m evals.sanity ml1m                          # concept AUC, untrained model
 python -m evals.naming ml1m                          # E3
+python analysis/figures.py                           # figures from out/ (needs all 4 datasets x 3 seeds)
 python trace.py ml1m                                 # one user's circuit (default: the Terminator user);
                                                      #   shows E3's feature names once E3 has run
-python trace.py ml1m --user 42 --k 16                # any held user
+python trace.py ml1m --user 42                # any held user
 python trace.py ml1m --title "Star Wars"             # first held user whose top-1 title contains this
+python trace.py ml1m --steer Romance --strength 3    # also: turn this user's Romance concept up (3 x its 99th pct)
+python analysis/explain_fig.py                       # figures of every trace json
 ```
 
 ## What each evaluation measures
 
 - **E1 ranking reconstruction**: keep only the top-K nodes; how much of the full model's top-10 (and its top-1) survives.
 - **E2 score recovery**: delete the history item that matters most, put back K nodes from the intact history; how much of the top-1 score comes back.
+- **Film level**: delete the top-K films of each explainer (does the top-1 flip?) or keep only them (does it stay?).
+- **Concept AUC**: label = genre of the model's top-1; the best single unit per label is chosen on half the users and
+  scored (AUC) on the other half; a linear probe on the same activations is the ceiling.
+- **Concept deletion / type match**: delete the top-K concepts of a ranking (the rest of the model unchanged, reconstruction
+  error kept): does the top-1 change? Is the top concept's genre (labelled on other users) the recommended item's genre?
+- **Steering**: set one genre's concept to its 99th percentile: how much more of that genre enters the top-10?
+- **Sanity check**: the same concept AUC on an untrained SASRec must fall to chance.
 - **E3 name validity**: an LLM names each feature from its top contexts; a judge LLM must tell new high-activation contexts from low ones (AUC).
   E3 compares dictionaries only; rankings have no E3 entry.
 
@@ -63,7 +96,8 @@ python trace.py ml1m --title "Star Wars"             # first held user whose top
 
 ```
 python -m recircuit.metrics          # NDCG and bootstrap CI on toy inputs
-python -m recircuit.circuit ml1m     # hooked forward == model, run_kept(everything) == model (pca, neurons)
+python -m recircuit.circuit ml1m     # hooked forward == model; run_kept(everything) == model for mean / zero / resample
+python -m evals.items ml1m           # asserts on start: top-1 intact, deleting nothing changes nothing, drop pads left
 ```
 
 ## Main flags
@@ -76,6 +110,12 @@ python -m recircuit.circuit ml1m     # hooked forward == model, run_kept(everyth
 | `--rank` | node rankings, e.g. `ig,grad,size,attn_weight,random,edges_only,features_only` (E1, E2) |
 | `--target` | E1-E3: IG objective `rank1` (default), `top10`, `kl` |
 | `--title` | trace.py: the first held user whose top-1 title contains this substring |
+| `--steer`, `--strength` | trace.py: turn up the concept of this genre for the user, to strength x its 99th percentile |
+| `--abl` | E1: what replaces the nodes outside the circuit, `mean` (default), `zero`, `resample`; also the IG baseline |
+| `--base` | E2: IG baseline, `mean` (default), `zero`, `resample` |
+| `--d` | train.py, concept: model width (default 64; another width gets its own ckpt file) |
+| `--dict-size`, `--dict-k` | concept: dictionary size and top-k (default 512, 16) |
+| `--label` | concept: `coarse` (default) or `fine` labels |
 | `--k` | circuit size(s) K, e.g. `16,32` (trace.py: one value, default 16) |
 | `--delete` | E2: which of the last 12 items to delete, `max` (default) or `random` |
 | `--shard i/n` | E3: run part i of n, one GPU each; rerun the same command to resume |
@@ -86,13 +126,14 @@ python -m recircuit.circuit ml1m     # hooked forward == model, run_kept(everyth
 
 - `data/` raw and preprocessed datasets
 - `ckpt/` trained SASRec models; `ckpt/dicts/` trained dictionaries (reused by E1-E3 and trace.py)
-- `out/` results as json (one file per eval, dataset and setting), E3's resumable stage caches, trace.py's json
+- `out/` results as json (one file per eval, dataset and setting), E3's resumable stage caches, trace.py's json;
+  `out/fig/` figures, `out/tests.txt` paired tests (run_all.sh), `out/logs/` run logs
 
-All three folders are git-ignored.
+`data/` and `out/logs/` are git-ignored. `ckpt/` and `out/` are too large to keep current in git: the copies in git
+are from an older version of the code, so regenerate them with `run_all.sh` (or ask for the files).
 
-Caches are not checked against the model: retraining a model (`train.py`) or changing `config.DICT` invalidates
-`ckpt/dicts/`. train.py deletes that model's dictionaries itself, and a changed `config.DICT` makes loading fail
-until you delete them. E3's caches `out/naming_<data>_s<seed>_*` must be deleted by hand after retraining.
+Dictionary caches are named after the model file's md5, so a retrained model never loads an old dictionary
+(train.py also deletes that model's old dictionaries); a changed `config.DICT` makes loading fail until you delete them. E3's caches `out/naming_<data>_s<seed>_*` must be deleted by hand after retraining.
 
 ## Time and GPU
 
@@ -104,6 +145,9 @@ One GPU per run; the GPUs are shared, so pick an idle card (`CUDA_VISIBLE_DEVICE
 - E2: under 1 min on ML-1M (dictionaries cached)
 - E3: about 1 h on ML-1M on one GPU, about 20 min with `--shard i/3` on 3 GPUs; runs a 7B LLM (about 16 GB GPU memory in bf16), one prompt at a time; split it with `--shard`;
   the LLM is read from the local Hugging Face cache (offline), so download it once first
+- film level: about 4 min on ML-1M, 1.5 min on Electronics (exact Shapley = 4096 coalitions per user dominates)
+- concept, sanity: under a minute each once dictionaries are cached
+- run_all.sh: a few hours on one GPU (approximate; training is about 10 min per dataset for 3 seeds side by side)
 - trace.py: seconds
 
 ## Extending

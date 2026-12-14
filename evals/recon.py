@@ -1,5 +1,6 @@
 """E1 ranking reconstruction: keep the top-K nodes of a user's circuit (others at their mean) and compare the
-recommendations with the full model. python -m evals.recon ml1m [--dict tc,sae] [--rank ig,grad] [--target rank1] [--k 16,32]
+recommendations with the full model. python -m evals.recon ml1m [--dict tc,sae] [--rank ig,grad] [--target rank1] [--abl mean] [--k 16,32]
+--abl sets both how non-kept nodes are ablated and where IG starts (mean, zero, or a resampled fit user).
 Default = the main table: every dictionary ranked by ig, and every ranking on tc (config.OURS)."""
 import argparse
 import json
@@ -57,6 +58,7 @@ def main():
     ap.add_argument("--dict", default=",".join(DICTS))
     ap.add_argument("--rank", default=",".join(RANKS))
     ap.add_argument("--target", default="rank1", choices=["rank1", "top10", "kl"], help="IG objective")
+    ap.add_argument("--abl", default="mean", choices=["mean", "zero", "resample"], help="ablation of non-kept nodes = IG baseline")
     ap.add_argument("--k", default=",".join(map(str, K_LIST)))
     args = ap.parse_args()
     dicts, ranks, ks = args.dict.split(","), args.rank.split(","), [int(k) for k in args.k.split(",")]
@@ -82,8 +84,9 @@ def main():
     for kind in dicts:
         tr = Tracer(net, build(kind, net, io, args.dict_seed), fit_x, io)
         keep0 = torch.zeros(len(X), tr.n_nodes, dtype=torch.bool, device=dev)
-        refs[kind], alls[kind] = measure(s0, tr.run_kept(X, keep0), X), measure(s0, tr.run_kept(X, ~keep0), X)
-        ours = rank.ig(tr, X, args.target)
+        kept = lambda keep: tr.run_kept(X, keep, abl=args.abl)
+        refs[kind], alls[kind] = measure(s0, kept(keep0), X), measure(s0, kept(~keep0), X)
+        ours = rank.ig(tr, X, args.target, args.abl)
         for r in run_(kind):
             s = rank.scores(r, tr, X, args.target, ours)
             if r == "random":
@@ -92,7 +95,7 @@ def main():
             else:
                 keeps = [tr.topk(s, K) for K in ks]
             for K, keep in zip(ks, keeps):
-                per[(kind, r), K] = measure(s0, tr.run_kept(X, keep), X)
+                per[(kind, r), K] = measure(s0, kept(keep), X)
         print(f"{kind} done, {time.time() - t0:.0f}s", flush=True)
         del tr
 
@@ -116,7 +119,7 @@ def main():
             dd = R.get(f"diff_{key(OURS)}_minus", {}).get(f"{n}|{K}")
             ci = f"   ours - row top10 {dd['top10'][0]:+.3f} [{dd['top10'][1]:+.3f}, {dd['top10'][2]:+.3f}]" if dd else ""
             print(f"  {n:20s}", " ".join(f"{R['rows'][n][m][i]:.3f}" for m in METRICS) + ci)
-    out = Path(__file__).resolve().parent.parent / "out" / f"recon_{args.data}_s{args.seed}_d{args.dict_seed}_{args.target}.json"
+    out = Path(__file__).resolve().parent.parent / "out" / f"recon_{args.data}_s{args.seed}_d{args.dict_seed}_{args.target}{'' if args.abl == 'mean' else '_' + args.abl}.json"
     out.parent.mkdir(exist_ok=True)
     json.dump(R, open(out, "w"), indent=1)
     print(f"-> {out} ({time.time() - t0:.0f}s)")

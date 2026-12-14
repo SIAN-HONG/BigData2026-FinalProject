@@ -8,6 +8,7 @@ Backbone contract (what circuit.Tracer and dicts.py rely on; another sequential 
   attn_mask of shape (users x heads, L, L) and no key_padding_mask; MLP block self._ff_block(x) = linear2(activation(linear1(x)))
   (dropout is off in eval mode). run() swaps these two blocks per layer.
 - every layer's dictionary has the same number of features (circuit.Tracer asserts it)."""
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -83,14 +84,20 @@ def mask_seen(s, x):
     return s.scatter(1, x, -1e9).index_fill(1, torch.tensor([0], device=s.device), -1e9)
 
 
-def load_model(D, seed=0):
-    """Frozen SASRec from ckpt/sasrec_<data>_s<seed>.pt (train.py writes it)."""
-    f = CKPT / f"sasrec_{D.name}_s{seed}.pt"
+def ckpt_name(name, seed, d=None):
+    """ckpt file stem; d = a non-default width (train.py --d) gets its own file."""
+    return f"{name}_s{seed}" if d in (None, MODEL["d"]) else f"{name}_d{d}_s{seed}"
+
+
+def load_model(D, seed=0, d=None):
+    """Frozen SASRec from ckpt/sasrec_<ckpt_name>.pt (train.py writes it); the width is read from the file."""
+    f = CKPT / f"sasrec_{ckpt_name(D.name, seed, d)}.pt"
     if not f.exists():
-        raise FileNotFoundError(f"{f} not found: run `python train.py {D.name} --seed {seed}` first")
-    net = SASRec(D.n, D.L).to(dev)
-    net.load_state_dict(torch.load(f, map_location=dev))
-    net.tag = f"{D.name}_s{seed}"    # names the dictionary cache
+        raise FileNotFoundError(f"{f} not found: run `python train.py {D.name} --seed {seed}{f' --d {d}' if d else ''}` first")
+    sd = torch.load(f, map_location=dev)
+    net = SASRec(D.n, D.L, d=sd["item.weight"].shape[1]).to(dev)
+    net.load_state_dict(sd)
+    net.tag = f"{ckpt_name(D.name, seed, d)}_{hashlib.md5(f.read_bytes()).hexdigest()[:8]}"  # dictionary cache; a retrained model misses it
     for p in net.parameters():
         p.requires_grad_(False)
     return net.eval()

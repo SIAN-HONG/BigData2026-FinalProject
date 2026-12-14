@@ -10,9 +10,9 @@ from .model import dev
 NAMES = ("ig", "grad", "size", "attn_weight", "random", "edges_only", "features_only")
 
 
-def ig(tr, x, target="rank1"):
-    """Ours: integrated gradients from the mean (circuit.Tracer.attribute)."""
-    return tr.attribute(x, target)
+def ig(tr, x, target="rank1", base="mean"):
+    """Ours: integrated gradients from the baseline, default the mean (circuit.Tracer.attribute)."""
+    return tr.attribute(x, target, base=base)
 
 
 def grad(tr, x, target="rank1"):

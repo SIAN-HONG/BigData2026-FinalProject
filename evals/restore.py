@@ -2,7 +2,7 @@
 model's top-1 item most), then run the deleted history with the top-K nodes of the INTACT history's circuit put back to
 their intact values. Recovery = 1 - mean|val intact - val restored| / mean|val intact - val deleted|.
 Every row is reported with and without the deleted item's own edges (its attention paths into the last position).
-python -m evals.restore ml1m [--dict tc,sae] [--rank ig,grad] [--delete max|random] [--target rank1] [--k 16,32]
+python -m evals.restore ml1m [--dict tc,sae] [--rank ig,grad] [--delete max|random] [--target rank1] [--base mean] [--k 16,32]
 Default: every dictionary with ig (whole circuit, random, features only, edges only), and the other rankings on tc."""
 import argparse
 import json
@@ -36,6 +36,7 @@ def main():
     ap.add_argument("--rank", default=",".join(RANKS))
     ap.add_argument("--delete", default="max", choices=["max", "random"], help=f"which of the last {LAST} items to delete")
     ap.add_argument("--target", default="rank1", choices=["rank1", "top10", "kl"], help="IG objective")
+    ap.add_argument("--base", default="mean", choices=["mean", "zero", "resample"], help="IG baseline (ig, random, *_only rows)")
     ap.add_argument("--k", default="16,32")
     args = ap.parse_args()
     dicts, ranks, ks = args.dict.split(","), args.rank.split(","), [int(k) for k in args.k.split(",")]
@@ -73,7 +74,7 @@ def main():
         own = own_edges(tr, p)
         vis, act = rank.eligible(tr, X)
         gen = torch.Generator(device=dev).manual_seed(0)
-        ours = rank.ig(tr, X, args.target)
+        ours = rank.ig(tr, X, args.target, args.base)
         for r in run_(kind):
             s = rank.scores(r, tr, X, args.target, ours)
             for K in ks:
@@ -113,7 +114,7 @@ def main():
             dd = R.get(f"diff_{key(OURS)}_minus", {}).get(f"{n}|{K}")
             ci = "   " + "  ".join(f"{v[0]:+.3f} [{v[1]:+.3f}, {v[2]:+.3f}]" for v in dd.values()) if dd else ""
             print(f"  {n:22s} {f3(R['rows'][n]['with_own'][i])}  {f3(R['rows'][n]['without_own'][i])}{ci}")
-    tag = "" if args.delete == "max" else "_random"
+    tag = ("" if args.delete == "max" else "_random") + ("" if args.base == "mean" else f"_{args.base}")
     out = Path(__file__).resolve().parent.parent / "out" / f"restore_{args.data}_s{args.seed}_d{args.dict_seed}_{args.target}{tag}.json"
     out.parent.mkdir(exist_ok=True)
     json.dump(R, open(out, "w"), indent=1)

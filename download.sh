@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 J=4
 if [ "$1" = -j ]; then J=$2; shift 2; fi
 SETS=${*:-ml1m baby pet elec books}
-HF=https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/resolve/main
+HF=https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/resolve/2b6d039ed471f2ba5fd2acb718bf33b0a7e5598e  # pinned commit (last change 2024-12-08)
 declare -A CAT=([baby]=Baby_Products [pet]=Pet_Supplies [elec]=Electronics [books]=Books)
 
 get() {  # url file [insecure]: download to file.part, then rename (aria2c with $J connections if installed, else curl)

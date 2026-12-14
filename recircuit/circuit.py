@@ -38,6 +38,7 @@ class Tracer:
                 return C
             for b in px.split(BATCH):
                 self.scores(b, attn=grab)
+            self.px = px                                                                  # resample baseline pool
             self.ME = [a / len(px) for a in acc]                                          # edge means: heads x sources x d
             self.MN = [torch.cat([d.enc(q) for q in X.split(CHUNK)]).mean(0) for d, (X, _) in zip(dic, io)]   # feature means
             err = float((self.scores(px[:64], attn=lambda k, C, p: C) - self.scores(px[:64])).abs().max())
@@ -95,12 +96,14 @@ class Tracer:
         C, p, z = ([torch.cat([o[j][k] for o in out]) for k in range(self.nl)] for j in range(3))
         return SimpleNamespace(C=C, p=p, z=z)
 
-    def attribute(self, x, target="rank1", alphas=None):
-        """|IG| of every node: path from all nodes at their mean (alpha 0) to the actual values (alpha 1), IG_STEPS midpoints.
+    def attribute(self, x, target="rank1", alphas=None, base="mean", signed=False):
+        """|IG| of every node: path from all nodes at the baseline (alpha 0) to the actual values (alpha 1), IG_STEPS midpoints.
+        base: mean = node means over fit users, zero = all nodes 0, resample = one random fit user's values per user (seed 0).
+        signed=True keeps the sign (positive = pushes the target up) instead of |IG|.
         target: rank1 = val of the model's top-1 item, top10 = mean score of its top 10 - mean, kl = -cross-entropy to its
         item distribution. alphas=[1.] gives gradient x (actual - mean) without the integral."""
         alphas = (np.arange(IG_STEPS) + .5) / IG_STEPS if alphas is None else alphas
-        nl, out = self.nl, []
+        nl, out, gen = self.nl, [], torch.Generator().manual_seed(0)
         for b in x.split(BATCH):
             with torch.no_grad():
                 m0 = mask_seen(self.scores(b), b)
@@ -108,18 +111,27 @@ class Tracer:
                 obj = {"rank1": lambda s: val(s, t), "top10": lambda s: s.gather(1, T10).mean(1) - s.mean(1),
                        "kl": lambda s: (p0 * mask_seen(s, b).log_softmax(1)).sum(1)}[target]
                 c = self.capture(b)
+                if base == "mean":
+                    BC, BZ = self.ME, self.MN
+                elif base == "zero":
+                    BC, BZ = [0 * q for q in c.C], [0 * q for q in c.z]
+                else:
+                    assert base == "resample", base
+                    r = self.capture(self.px[torch.randint(len(self.px), (len(b),), generator=gen).to(dev)])
+                    BC, BZ = r.C, r.z
             acc = [0.] * (2 * nl)
             for a in alphas:
-                Cl = [(self.ME[k] + float(a) * (c.C[k] - self.ME[k])).detach().requires_grad_() for k in range(nl)]
-                zl = [(self.MN[k] + float(a) * (c.z[k] - self.MN[k])).detach().requires_grad_() for k in range(nl)]
+                Cl = [(BC[k] + float(a) * (c.C[k] - BC[k])).detach().requires_grad_() for k in range(nl)]
+                zl = [(BZ[k] + float(a) * (c.z[k] - BZ[k])).detach().requires_grad_() for k in range(nl)]
 
                 def ff(k, v):
                     return torch.cat([mlp(self.layers[k], v)[:, :-1], self.dic[k].dec(zl[k])[:, None]], 1)
                 s = self.scores(b, lambda k, C, p: Cl[k], ff)
                 g = torch.autograd.grad(obj(s).sum(), Cl + zl)
                 acc = [u + v / len(alphas) for u, v in zip(acc, g)]
-            out.append(torch.cat([((c.C[k] - self.ME[k]) * acc[k]).sum(-1).flatten(1) for k in range(nl)]
-                                 + [(c.z[k] - self.MN[k]) * acc[nl + k] for k in range(nl)], 1).abs())
+            out.append(torch.cat([((c.C[k] - BC[k]) * acc[k]).sum(-1).flatten(1) for k in range(nl)]
+                                 + [(c.z[k] - BZ[k]) * acc[nl + k] for k in range(nl)], 1))
+            out[-1] = out[-1] if signed else out[-1].abs()
         return torch.cat(out)
 
     @staticmethod
@@ -128,20 +140,27 @@ class Tracer:
         return torch.zeros_like(scores, dtype=torch.bool).scatter_(1, scores.topk(K, 1).indices, True)
 
     @torch.no_grad()
-    def run_kept(self, x, keep, frozen=False):
-        """Item scores with only the kept nodes (users x nodes, bool) at their actual values, all others at their mean.
+    def run_kept(self, x, keep, frozen=False, abl="mean"):
+        """Item scores with only the kept nodes (users x nodes, bool) at their actual values, all others ablated:
+        abl = mean (node means over fit users), zero, or resample (one random fit user's values per user, seed 0).
         Kept features are recomputed from the patched run, or frozen=True: fixed to their values in the original run."""
-        out = []
+        out, gen = [], torch.Generator().manual_seed(0)
         for i in range(0, len(x), BATCH):
             b, kb = x[i:i + BATCH], keep[i:i + BATCH]
             q, f = kb[:, :self.nE].view(-1, self.nl, self.H, self.L, 1), kb[:, self.nE:]
             z0 = self.capture(b).z if frozen else None
+            if abl == "resample":
+                r = self.capture(self.px[torch.randint(len(self.px), (len(b),), generator=gen).to(dev)])
+                AC, AZ = r.C, r.z
+            else:
+                assert abl in ("mean", "zero"), abl
+                AC, AZ = (self.ME, self.MN) if abl == "mean" else ([0.] * self.nl, [0.] * self.nl)
 
             def ff(k, v):
                 z = z0[k] if frozen else self.dic[k].enc(v[:, -1])
-                y = self.dic[k].dec(torch.where(self.feats(f, k), z, self.MN[k]))
+                y = self.dic[k].dec(torch.where(self.feats(f, k), z, AZ[k]))
                 return torch.cat([mlp(self.layers[k], v)[:, :-1], y[:, None]], 1)
-            out.append(self.scores(b, lambda k, C, p: torch.where(q[:, k], C, self.ME[k]), ff))
+            out.append(self.scores(b, lambda k, C, p: torch.where(q[:, k], C, AC[k]), ff))
         return torch.cat(out)
 
     def describe(self, i, x=None, titles=None):
@@ -228,6 +247,9 @@ if __name__ == "__main__":    # self-check: python -m recircuit.circuit ml1m
         errs = [float((q - s).abs().max()) for q in (same, tr.run_kept(x, keep), tr.run_kept(x, keep, frozen=True))]
         print(kind, "max |score - model| (hooks, run_kept all, frozen):", errs)
         assert max(errs) < 1e-3
-        assert (tr.run_kept(x, ~keep) - s).abs().max() > 1      # nothing kept changes the scores
-        assert tr.attribute(x[:8]).shape == keep[:8].shape
+        for abl in ("mean", "zero", "resample"):
+            assert (tr.run_kept(x, keep, abl=abl) - s).abs().max() < 1e-3      # everything kept = the model
+            assert (tr.run_kept(x, ~keep, abl=abl) - s).abs().max() > 1        # nothing kept changes the scores
+        for base in ("mean", "zero", "resample"):
+            assert tr.attribute(x[:8], base=base).shape == keep[:8].shape
     print("ok")

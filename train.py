@@ -12,7 +12,7 @@ import torch.nn.functional as F
 from recircuit import data
 from recircuit.config import LR, N_VALID, TRAIN
 from recircuit.metrics import ndcg
-from recircuit.model import CKPT, SASRec, dev, pad
+from recircuit.model import CKPT, SASRec, ckpt_name, dev, pad
 
 OUT = Path(__file__).resolve().parent / "out"
 EVAL_BS = 512     # users per NDCG pass
@@ -25,11 +25,11 @@ def ndcg_of(net, x, y):
                             for a, b in zip(x.split(EVAL_BS), y.split(EVAL_BS))]).mean())
 
 
-def train(D, seed, bs, epochs, every, patience):
+def train(D, seed, bs, epochs, every, patience, d=None):
     torch.manual_seed(seed)
     X = pad([s[:-2] for s in D.seqs if len(s) > 3], D.L + 1)          # inputs X[:, :-1], next items X[:, 1:]
     vx, vy = data.xy(D, torch.randperm(len(D.seqs), generator=torch.Generator().manual_seed(2))[:N_VALID].tolist(), 2)
-    net = SASRec(D.n, D.L).to(dev)
+    net = SASRec(D.n, D.L, **({"d": d} if d else {})).to(dev)
     opt = torch.optim.Adam(net.parameters(), LR)
     best, bad, state = -1, 0, None
     for ep in range(epochs):
@@ -60,12 +60,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("data", choices=list(data.DATASETS))
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--d", type=int, help="model width (default config.MODEL); a non-default width gets its own ckpt file")
     args = ap.parse_args()
     D = data.load(args.data)
     print(f"{args.data}: {len(D.seqs)} users, {D.n} items, L {D.L}, {len(D.fit)} fit / {len(D.held)} held users", flush=True)
-    net = train(D, args.seed, **TRAIN[D.family])
+    net = train(D, args.seed, **TRAIN[D.family], d=args.d)
     CKPT.mkdir(exist_ok=True)
-    tag = f"{args.data}_s{args.seed}"
+    tag = ckpt_name(args.data, args.seed, args.d)
     torch.save(net.state_dict(), CKPT / f"sasrec_{tag}.pt")
     for f in (CKPT / "dicts").glob(f"{tag}_*.pt"):     # dictionaries of the old model
         f.unlink()
