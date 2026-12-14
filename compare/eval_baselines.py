@@ -185,13 +185,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--k", default="4,8,16,32,64,128")
     ap.add_argument("--users", type=int, default=3000)
+    ap.add_argument("--seed", type=int, default=0, help="model seed (ckpt/sasrec_ml1m_s<seed>.pt); also the RecSAE-style SAE seed")
     args = ap.parse_args()
     ks, t0 = [int(k) for k in args.k.split(",")], time.time()
     log = lambda s: print(f"[{time.time() - t0:6.0f}s] {s}", flush=True)
     OUT.mkdir(exist_ok=True)
+    SAE_CFG["seed"] = args.seed
+    has_trace = (BASELINES / "TRACE").exists()       # external repo; without it the trace row is skipped
 
     D = data.load("ml1m")
-    net = load_model(D, 0)
+    net = load_model(D, args.seed)
     fit_x = data.xy(D, D.fit, 2)[0]
     io = mlp_io(net, fit_x)
     tr = Tracer(net, build(OURS[0], net, io, 0), fit_x, io)
@@ -215,17 +218,18 @@ def main():
         alive = int((Zf > 0).any(0).sum())
     log(f"state SAE: {sae.size} latents, k={sae.k}, FVU {fvu:.4f}, alive {alive}")
 
-    R = {"cfg": dict(users=args.users, K=ks, sae=SAE_CFG, sae_fvu=fvu, sae_alive=alive), "E1": {}, "E2": {}}
+    R = {"cfg": dict(seed=args.seed, trace=has_trace, users=args.users, K=ks, sae=SAE_CFG, sae_fvu=fvu, sae_alive=alive), "E1": {}, "E2": {}}
     item_rows = {}
     for name, X in (("E1", X1), ("E2", X2)):
         loo = loo_scores(net, X)
         log(f"{name}: loo done")
-        tsc, tst = trace_scores(net, D.n, X, loo, log)
-        R[f"trace_stats_{name}"] = tst
-        log(f"{name}: trace done {tst}")
+        if has_trace:
+            tsc, tst = trace_scores(net, D.n, X, loo, log)
+            R[f"trace_stats_{name}"] = tst
+            log(f"{name}: trace done {tst}")
         ours = rank.ig(tr, X, "rank1")
         item_rows[name] = {"tc_ig": ours, "tc_edges_only": rank.only(tr, ours, "edges"),
-                           "trace": rank.from_items(tr, tsc), "loo": rank.from_items(tr, loo)}
+                           **({"trace": rank.from_items(tr, tsc)} if has_trace else {}), "loo": rank.from_items(tr, loo)}
 
     # ---- E1
     X = X1
@@ -233,10 +237,13 @@ def main():
         s0 = torch.cat([net.score(run(net, b)) for b in X.split(BATCH)])
         keep0 = torch.zeros(len(X), tr.n_nodes, dtype=torch.bool, device=dev)
         ref = measure(s0, tr.run_kept(X, keep0), X)
+    P = {}
     for r, s in item_rows["E1"].items():
         R["E1"][r] = {m: [] for m in ("top10", "rank1", "kl", "share")}
         for K in ks:
-            st = stat(measure(s0, tr.run_kept(X, tr.topk(s, K)), X), ref)
+            v = measure(s0, tr.run_kept(X, tr.topk(s, K)), X)
+            P[r, K] = v["top10"]
+            st = stat(v, ref)
             for m in st:
                 R["E1"][r][m].append(float(st[m]))
     h1 = states(net, X)
@@ -252,9 +259,13 @@ def main():
         for K in ks:
             w = Tracer.topk(s, K)
             with torch.no_grad():
-                st = stat(measure(s0, net.score(sae.dec(torch.where(w, z1, MN))), X), sref)
+                v = measure(s0, net.score(sae.dec(torch.where(w, z1, MN))), X)
+                P[r, K] = v["top10"]
+                st = stat(v, sref)
             for m in st:
                 R["E1"][r][m].append(float(st[m]))
+    R["E1_diff_tc_ig_minus"] = {f"{r}|{K}": bootstrap_ci(np.stack([P["tc_ig", K], P[r, K]], 1), lambda q: q[0] - q[1])
+                                for r in R["E1"] if r != "tc_ig" for K in ks}      # paired, top-10 overlap
     log("E1 done")
 
     # ---- E2 (K = 16, 32)
@@ -298,8 +309,8 @@ def main():
     print("\nE2 ML-1M recovery (with own / without own), K =", k2)
     for r, v in R["E2"].items():
         print(f"  {r:14s} " + "  ".join(f"{a[0]:.3f} [{a[1]:.3f},{a[2]:.3f}] / {b[0]:.3f}" for a, b in zip(v["with_own"], v["without_own"])))
-    json.dump(R, open(OUT / "baselines_ml1m.json", "w"), indent=1)
-    log(f"-> {OUT / 'baselines_ml1m.json'}")
+    json.dump(R, open(OUT / f"baselines_ml1m_s{args.seed}.json", "w"), indent=1)
+    log("done")
 
 
 if __name__ == "__main__":

@@ -5,7 +5,8 @@ Every explainer scores the candidates (the last --last films); the score is test
          mean drop of val(t).
   INS@K  keep only the top-K candidates (the other candidates are deleted, older films stay): share of users whose top-1
          is t, mean rank of t (lower = better).
-Methods: random, latest, attention, rollout, grad_sam, grad_x_input, ig_input (zero baseline), loo, kernel_shap (exact
+Methods: random, latest, attention, rollout, grad_sam, grad_x_input, ig_input (zero baseline), spinrec (IG from real-user baselines,
+best of 8 by deletion fidelity), loo, kernel_shap (exact
 Shapley over all coalitions of the candidates, value = val(t) with the others deleted), ours (tc circuit: sum of the
 edge IG scores from a film over layers and heads). LXR (a trained explainer network) is not included.
 python -m evals.items ml1m [--seed 0] [--methods ...] [--last 12] [--n-users N]"""
@@ -26,9 +27,10 @@ from recircuit.dicts import build, mlp_io
 from recircuit.metrics import bootstrap_ci
 from recircuit.model import dev, load_model, mask_seen, run
 
-METHODS = ["random", "latest", "attention", "rollout", "grad_sam", "grad_x_input", "ig_input", "loo", "kernel_shap", "ours"]
+METHODS = ["random", "latest", "attention", "rollout", "grad_sam", "grad_x_input", "ig_input", "loo", "kernel_shap", "ours", "spinrec"]
 KS = (1, 2, 3, 5)
 IG_STEPS = 20
+SPIN_BASE, SPIN_STEPS = 8, 10   # SPINRec: baselines per user, path steps (80 grads vs ig_input 20, kernel_shap 4096 forwards)
 npy = lambda v: v.cpu().double().numpy()
 
 
@@ -119,7 +121,28 @@ def kernel_shap(net, x, t, last):
     return torch.stack(out)
 
 
-def explain(name, net, tr, x, t, last, seed):
+def spinrec(net, b, tb, last, fit_x, g):
+    """SPINRec (Barkan et al. 2026): IG along the straight path from a baseline history sampled from real users to the
+    user's own, in item-embedding space; SPIN_BASE baselines, keep the attribution map with the best deletion fidelity
+    (largest mean drop of val(t) when its top-k candidates, k = 1..5, are deleted)."""
+    e = net.item(b)
+    best, bs = None, None
+    for _ in range(SPIN_BASE):
+        z = net.item(fit_x[torch.randint(len(fit_x), (len(b),), device=dev, generator=g)])
+        grad = sum(emb_grad(net, b, tb, z + (a + .5) / SPIN_STEPS * (e - z)) for a in range(SPIN_STEPS)) / SPIN_STEPS
+        m = ((grad * (e - z)).sum(-1))[:, -last:].detach()
+        with torch.no_grad():
+            v0 = model_val(net, b, tb)
+            fid = sum(v0 - model_val(net, drop(b, cand_mask(b, topk_mask(m, k), last)), tb) for k in range(1, 6))
+        if best is None:
+            best, bs = m, fid
+        else:
+            u = fid > bs
+            best, bs = torch.where(u[:, None], m, best), torch.where(u, fid, bs)
+    return best
+
+
+def explain(name, net, tr, x, t, last, seed, fit_x=None):
     """users x last scores of one method (higher = more important for t)."""
     n, L = x.shape
     if name == "random":
@@ -146,6 +169,9 @@ def explain(name, net, tr, x, t, last, seed):
             e = net.item(b)
             g = sum(emb_grad(net, b, tb, (a + .5) / IG_STEPS * e) for a in range(IG_STEPS)) / IG_STEPS
             s = (g * e).sum(-1)
+        elif name == "spinrec":
+            out.append(spinrec(net, b, tb, last, fit_x, torch.Generator(device=dev).manual_seed(seed + len(out))))
+            continue
         elif name == "loo":
             with torch.no_grad():
                 v0 = model_val(net, b, tb)
@@ -208,7 +234,7 @@ def main():
 
     M = {}      # (method, metric) -> per-user array
     for m in methods:
-        s = explain(m, net, tr, X, t, last, args.seed)
+        s = explain(m, net, tr, X, t, last, args.seed, fit_x)
         for K in KS:
             sel = topk_mask(s, K)
             r, v = evaluate(net, X, drop(X, cand_mask(X, sel, last)), t)
@@ -232,8 +258,20 @@ def main():
         print("\nours - method, [95% CI]")
         for m, d in R["diff_ours_minus"].items():
             print(f"{m:14s}" + "  ".join(f"{c} {d[c][0]:+.3f} [{d[c][1]:+.3f}, {d[c][2]:+.3f}]" for c in ("del_flip@3", "ins_top1@3")))
+    if "spinrec" in methods:
+        R["diff_spinrec_minus"] = {m: {k: bootstrap_ci(M["spinrec", k] - M[m, k]) for k in metrics} for m in methods if m != "spinrec"}
     out = Path(__file__).resolve().parent.parent / "out" / f"items_{args.data}_s{args.seed}.json"
     out.parent.mkdir(exist_ok=True)
+    if out.exists() and set(methods) < set(METHODS):    # partial run: merge into the existing json, report drift of re-run rows
+        old = json.load(open(out))
+        for m in methods:
+            if m in old["rows"]:
+                print(f"{m}: max |new - old| over metrics = {max(abs(R['rows'][m][k][0] - old['rows'][m][k][0]) for k in metrics):.2e}")
+        old["rows"].update(R["rows"])
+        for key in ("diff_ours_minus", "diff_spinrec_minus"):
+            if key in R:
+                old.setdefault(key, {}).update(R[key])
+        R = old
     json.dump(R, open(out, "w"), indent=1)
     print(f"-> {out} ({time.time() - t0:.0f}s)")
 

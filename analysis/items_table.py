@@ -16,3 +16,9 @@ for met in ("del_flip@3", "ins_top1@3"):
             ci = [J[k]["diff_ours_minus"][m][met] for k in J]
             w, l = sum(c[1] > 0 for c in ci), sum(c[2] < 0 for c in ci)
         print(f"  {m:13s}" + "".join(f"{x:7.1f}" for x in v) + f"  {np.mean(v):6.1f}   {w!s:>5} {l!s:>5}")
+
+if "spinrec" in methods:   # SPINRec paired against kernel_shap / ig_input: runs where it is significantly above / below
+    for met in ("del_flip@3", "ins_top1@3"):
+        for m in ("kernel_shap", "ig_input"):
+            ci = [J[k]["diff_spinrec_minus"][m][met] for k in J]
+            print(f"spinrec - {m:12s} {met}: mean {np.mean([c[0] for c in ci]) * 100:+.1f}  above {sum(c[1] > 0 for c in ci)}/12  below {sum(c[2] < 0 for c in ci)}/12")

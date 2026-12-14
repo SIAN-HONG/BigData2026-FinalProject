@@ -3,8 +3,9 @@ Per label g (genre / category of the model's top-1; units labelled on half A of 
 unit with the highest lift for g is set to its 99th percentile over half A (how strongly it fires for its most typical
 users) for every half-B user whose top-1 is not g; metric = share of the top-10 items with label g, before and after, and
 how often the new top-1 has label g. References, each set to its own 99th percentile: the MLP neuron with the highest lift
-for g, and a random alive tc unit of the same layer. Real model + decoder change, as in evals.concept_del.
-python -m evals.steer ml1m [--seed 0]"""
+for g, a random alive tc unit of the same layer, and genre_dir (supervised diff-in-means direction of g, evals.concept_del.GD,
+layer picked by lift on half A; its projection is set to its 99th percentile over the FIT users). Real model + decoder change, as in evals.concept_del.
+python -m evals.steer ml1m [--seed 0] [--suffix _gd]"""
 import argparse
 import json
 import time
@@ -14,6 +15,7 @@ import numpy as np
 import torch
 
 from evals.concept import labels
+from evals.concept_del import GD
 from recircuit import data
 from recircuit.circuit import Tracer
 from recircuit.config import BATCH, N_USERS
@@ -58,6 +60,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("data", choices=list(data.DATASETS))
     ap.add_argument("--seed", type=int, default=0, help="model seed (also seeds the random unit)")
+    ap.add_argument("--suffix", default="", help="output file suffix")
     ap.add_argument("--n-users", type=int, default=N_USERS)
     args = ap.parse_args()
     t0, rng = time.time(), np.random.default_rng(args.seed)
@@ -82,9 +85,15 @@ def main():
         Z = torch.cat(tr[kind].capture(x).z, 1).cpu().numpy()
         Ls[kind], Qs[kind] = lift(Z[A], Y[A]), np.percentile(Z[A], Q, axis=0)
 
-    R = {"args": vars(args), "labels": {}}
+    gd = GD(tr["tc"], fit_x, lab, G)
+    LG = lift(gd.capture(x)[1].cpu().numpy()[A], Y[A])                         # nl*G units x labels
+    nl = tr["tc"].nl
+    R = {"args": vars(args), "labels": {}, "skipped_genre_dir": []}
     for gi, g in enumerate(G):
         if Ls["tc"][:, gi].max() <= 0 or Ls["neurons"][:, gi].max() <= 0:
+            continue
+        if not gd.ok[gi].item():
+            R["skipped_genre_dir"].append(g)
             continue
         users = np.flatnonzero(B & (Y[:, gi] == 0))
         xb = x[torch.as_tensor(users, device=dev)]
@@ -94,13 +103,16 @@ def main():
         alive = [u for u in range(ut // n0 * n0, (ut // n0 + 1) * n0) if Qs["tc"][u] > 0 and u != ut]
         ur = int(rng.choice(alive))
         un = int(Ls["neurons"][:, gi].argmax())
+        ug = max((k * len(G) + gi for k in range(nl)), key=lambda u: LG[u, gi])
         runs = {"before": s0[torch.as_tensor(users, device=dev)],
                 "tc": steer(tr["tc"], xb, ut, float(Qs["tc"][ut])),
                 "tc_random": steer(tr["tc"], xb, ur, float(Qs["tc"][ur])),
-                "neurons": steer(tr["neurons"], xb, un, float(Qs["neurons"][un]))}
+                "neurons": steer(tr["neurons"], xb, un, float(Qs["neurons"][un])),
+                "genre_dir": gd.steer(xb, ug, float(gd.q99[ug // len(G)][gi]))}
         row = {"n_users": len(users), "units": {"tc": f"L{ut // n0 + 1} F{ut % n0}", "tc_random": f"L{ur // n0 + 1} F{ur % n0}",
-                                                "neurons": f"L{un // tr['neurons'].n0 + 1} N{un % tr['neurons'].n0}"},
-               "lift": {"tc": float(Ls["tc"][ut, gi]), "neurons": float(Ls["neurons"][un, gi])}}
+                                                "neurons": f"L{un // tr['neurons'].n0 + 1} N{un % tr['neurons'].n0}",
+                                                "genre_dir": f"L{ug // len(G) + 1} {g}"},
+               "lift": {"tc": float(Ls["tc"][ut, gi]), "genre_dir": float(LG[ug, gi]), "neurons": float(Ls["neurons"][un, gi])}}
         for name, s in runs.items():
             with torch.no_grad():
                 s = mask_seen(s, xb)
@@ -110,10 +122,10 @@ def main():
         R["labels"][g] = row
         print(f"{g[:22]:22s} n={len(users):4d}  top-10 share of {g[:10]}: " + "  ".join(
             f"{n} {100 * row[n]['top10_share'][0]:5.1f}" for n in runs), flush=True)
-    names = ["before", "tc", "tc_random", "neurons"]
+    names = ["before", "tc", "tc_random", "neurons", "genre_dir"]
     R["mean"] = {n: {m: float(np.mean([r[n][m][0] for r in R["labels"].values()])) for m in ("top10_share", "top1")}
                  for n in names}
-    out = OUT / f"steer_{args.data}_s{args.seed}.json"
+    out = OUT / f"steer_{args.data}_s{args.seed}{args.suffix}.json"
     json.dump(R, open(out, "w"), indent=1, ensure_ascii=False)
     print("mean over labels, top-10 share: " + "  ".join(f"{n} {100 * R['mean'][n]['top10_share']:.1f}" for n in names))
     print(f"-> {out} ({time.time() - t0:.0f}s)")

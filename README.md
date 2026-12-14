@@ -9,7 +9,7 @@ each film carries. The evaluations ask two separate questions of the concept lay
 - **Faithfulness** (E1, E2): do the top-K units carry the model's decision? Tested under mean, zero and resample baselines.
 - **Alignment** (concept AUC): does a single unit track a human label (genre / category)? Checked by randomizing the model.
 
-The film layer (exact Shapley) is benchmarked with 9 other item-level explainers (DEL / INS at K films).
+The film layer (exact Shapley) is benchmarked with 10 other item-level explainers (DEL / INS at K films).
 Datasets: MovieLens-1M and Amazon Reviews 2023 Baby, Pet, Electronics (Books is supported but unused); 3 model seeds each.
 
 ## Folder map
@@ -32,7 +32,7 @@ compare/           baselines (TRACE, RecSAE, PGPR, PEARLM) on the same tests; se
 evals/             run as modules from this folder
   recon.py         E1 ranking reconstruction
   restore.py       E2 score recovery
-  items.py         film level: 10 item explainers, DEL / INS at K films
+  items.py         film level: 11 item explainers, DEL / INS at K films
   concept.py       concept AUC (alignment) per dictionary, linear probe as ceiling
   sanity.py        concept AUC on an untrained model of the same architecture
   concept_del.py   concept level: delete the explanation's top-K concepts (DEL@K); does the top concept match the item's genre?
