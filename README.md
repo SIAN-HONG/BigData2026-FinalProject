@@ -60,6 +60,70 @@ python trace.py ml1m --title "Star Wars"             # first held user whose top
 - **E3 name validity**: an LLM names each feature from its top contexts; a judge LLM must tell new high-activation contexts from low ones (AUC).
   E3 compares dictionaries only; rankings have no E3 entry.
 
+## Baseline comparisons (`compare/`)
+
+We compared RecCircuit with prior explanation methods on the same SASRec, the same users and the same three tests.
+Before comparing, we re-ran each method and checked our run against its paper. Scripts, results, logs and
+write-ups are in `compare/`, and `compare/README.md` lists the commands in order.
+
+### Experiments
+
+1. **Reproducing our own results.** Re-running the code on the uploaded model gives exactly the numbers in the
+   uploaded result files. The uploaded dictionary is not the one used for the progress-update slides: on ML-1M,
+   E2 is 44.5 (slides: 45.6) and E3 is 75.8 (slides: 67.6). Retraining the dictionary moves scores by 1–3 points.
+2. **Reproducing TRACE (RecSys '26).** SASRec accuracy matches the paper exactly (NDCG@10 0.1775). The main claims
+   also hold (bring-in success 0.898 vs about 0.92; 2.23 vs about 2.18 films edited). Two minor numbers differ:
+   bring-in ΔNLL, and the GECE baseline in push-out.
+3. **Reproducing RecSAE (arXiv 2411.06112).** Our run matches the authors' code (SASRec NDCG@10 0.0884 vs 0.0882)
+   but not the paper table (0.1049). The paper uses k = 8 and the repository script uses k = 32, so we test both.
+4. **Reproducing PGPR and PEARLM** (path-based explanations over a knowledge graph, run with hopwise). The original
+   PEARLM repository divides NDCG only by the hits found, which inflates it, so we report both versions. With the
+   original metric, PGPR reaches 0.187 vs 0.28 in the paper and PEARLM 0.224 vs 0.44. The trend, PEARLM better
+   than PGPR, holds.
+5. **Ours vs TRACE vs RecSAE on our ML-1M model** (3,000 users). TRACE explains with films, so its films are mapped
+   to the attention paths that leave them. RecSAE's features are used as the units directly.
+6. **Path methods on the same tests.** Each knowledge-graph path from a watched film to SASRec's top-1 is scored
+   with the method's own model. Films are then ranked by their best path and mapped to attention paths.
+7. **Ours vs RecSAE on RecSAE's own benchmark:** its data, its trained SASRec and its SAEs. Our port of its SASRec
+   reproduces its logged NDCG@10 exactly (0.0884 / 0.0768 / 0.0877).
+
+### Results (ML-1M, K = 16)
+
+| | E1 top-10 overlap (%) | E2 recovery (%) | E3 names AUC (%) |
+|---|---|---|---|
+| **ours** | **45.4** | **44.5** | **75.7** |
+| RecSAE-style SAE | 45.8 | 38.3 | 69.5 |
+| TRACE (≈ leave-one-out) | 39.1 | 32.6 | – |
+| PEARLM | 28.3 | 14.7 | – |
+| PGPR | 21.5 | 7.2 | – |
+
+- **vs film-level explanations (TRACE, PGPR, PEARLM):** ours recovers significantly more. Ours − TRACE is +11.9
+  recovery points [95% CI 10.6, 13.1]. If the deleted film's own path is not restored, ours still recovers 25.1%
+  and TRACE 4.6%: the circuit shows how a film's effect travels, not only which film matters. Knowledge-graph
+  paths sound reasonable, but they do not describe what SASRec actually computes. SASRec's most important film is
+  in PEARLM's top 3 for 30% of users and in PGPR's for 15%; for leave-one-out the figure is 80%.
+- **vs feature-level explanations (SAE, RecSAE):** ours gets the highest names score. Ours − RecSAE is +6.2 AUC
+  [0.3, 12.2]. On RecSAE's own benchmark the AUC is 82.4 for ours, 71.0 for RecSAE k = 8 and 74.5 for RecSAE
+  k = 32. On fidelity, ours beats k = 8 and ties k = 32.
+- **Limitations:** the newest film's direct residual path is not a node in the circuit, which breaks E2 on RecSAE's
+  one-layer model. Our lead over MLP neurons in E2 (44.5 vs 44.6) is inside the 1–3 point seed noise; multi-seed
+  runs are next.
+
+## Slides
+
+`slides/Big_Data_Final_Project_v2.pptx` is the group deck with new result pages 8–14:
+
+- 8: reproduction checks
+- 9: ours vs TRACE vs RecSAE
+- 10: path methods
+- 11: names
+- 12: RecSAE's benchmark
+- 13: limitation
+- 14: takeaways and next steps
+
+Each of these pages has English speaker notes. Slide 7 still shows the progress-update numbers. The deck has
+20 pages without references; the limit is 15.
+
 ## Sanity checks
 
 ```
