@@ -22,17 +22,17 @@
 <main>
 <figure>
   <video id="teaser" muted loop playsinline controls preload="metadata" poster="assets/teaser.jpg" aria-label="Animation: the movies, concepts and links behind The Terminator for one user"><source src="assets/teaser.mp4" type="video/mp4"></video>
-  <figcaption><b>Figure 1.</b> User 2516 of MovieLens-1M. Without <i>Aliens</i>: 12.04 &rarr; 11.95. Romance turned up 3&times;: <i>Starman</i> comes first.</figcaption>
+  <figcaption><b>Figure 1.</b> User 2516 of MovieLens-1M. Without <i>Aliens</i>: 12.04 &rarr; 11.95. Romance &times;3: <i>Starman</i> first.</figcaption>
 </figure>
 
 <section class="text">
   <h2>TL;DR</h2>
-  <p>A recommender gives a score, not a reason. We trace one user&rsquo;s top pick from the movies watched, to concepts inside the model, to the recommendation, and test the trace on 4 datasets.</p>
+  <p>A recommender gives a score, not a reason. We trace a top pick back to the movies behind it, via concepts inside the model, and test this on 4 datasets.</p>
 </section>
 
 <section id="demo">
   <h2>Demo</h2>
-  <p class="guide">A concept is a switch inside the model. Thicker line = the concept drops more when only that movie is removed. Red = gets stronger.</p>
+  <p class="guide">Concept = a switch inside the model. Thick line = bigger drop if that movie is removed. Red = stronger.</p>
   <div class="pick" id="pick" role="group" aria-label="Pick a user"></div>
   <div class="card stage">
     <div id="svgbox"></div>
@@ -48,23 +48,23 @@
     <div class="panels">
 <svg viewBox="0 0 300 250" role="img" aria-label="Rows of 12 movies with some kept and some dropped, then one credit bar per movie">
 <text x="150" y="18" text-anchor="middle" font-size="15" fill="#253439" font-weight="600">(a) Which movies?</text>
-<text x="150" y="36" text-anchor="middle" font-size="12.5" fill="#56636A">keep some of the last 12, drop the rest</text>
+<text x="150" y="36" text-anchor="middle" font-size="12.5" fill="#56636A">keep some of the last 12</text>
 <path d="M30 44h20v16h-20zM50 44h20v16h-20zM70 44h20v16h-20zM90 44h20v16h-20zM110 44h20v16h-20zM130 44h20v16h-20zM150 44h20v16h-20zM170 44h20v16h-20zM190 44h20v16h-20zM210 44h20v16h-20zM230 44h20v16h-20zM250 44h20v16h-20zM150 64h20v16h-20zM170 64h20v16h-20zM250 64h20v16h-20zM30 84h20v16h-20zM50 84h20v16h-20zM70 84h20v16h-20zM90 84h20v16h-20zM110 84h20v16h-20zM130 84h20v16h-20zM150 84h20v16h-20zM210 84h20v16h-20zM250 84h20v16h-20zM50 104h20v16h-20zM70 104h20v16h-20zM110 104h20v16h-20zM130 104h20v16h-20zM190 104h20v16h-20zM230 104h20v16h-20z" fill="#E3CDAF" stroke="#B58750"/>
 <path d="M30 64h20v16h-20zM50 64h20v16h-20zM70 64h20v16h-20zM90 64h20v16h-20zM110 64h20v16h-20zM130 64h20v16h-20zM190 64h20v16h-20zM210 64h20v16h-20zM230 64h20v16h-20zM170 84h20v16h-20zM190 84h20v16h-20zM230 84h20v16h-20zM30 104h20v16h-20zM90 104h20v16h-20zM150 104h20v16h-20zM170 104h20v16h-20zM210 104h20v16h-20zM250 104h20v16h-20z" fill="#fff" stroke="#D8CBB8"/>
 <text x="150" y="138" text-anchor="middle" font-size="12.5" fill="#253439">&#8942;&#160;&#160;all 4,096 combinations</text>
 <path d="M33 208v-1.3h14V208zM53 208v3.5h14V208zM73 208v2.9h14V208zM93 208v11.6h14V208zM113 208v-7.4h14V208zM133 208v-37.8h14V208zM153 208v-29.7h14V208zM173 208v-52.0h14V208zM193 208v-40.1h14V208zM213 208v-53.3h14V208zM233 208v-21.6h14V208zM253 208v-14.6h14V208z" fill="#B58750"/>
 <path d="M30 208h240" stroke="#555"/>
-<text x="150" y="242" text-anchor="middle" font-size="12.5" fill="#56636A">credit of each movie (Shapley value)</text>
+<text x="150" y="242" text-anchor="middle" font-size="12.5" fill="#56636A">credit per movie (Shapley = fair share)</text>
 </svg>
 <svg viewBox="0 0 300 250" role="img" aria-label="A model layer copied by a transcoder, drawn as a grid of 512 switches with 16 on">
 <text x="150" y="18" text-anchor="middle" font-size="15" fill="#253439" font-weight="600">(b) Which concepts?</text>
 <rect x="85" y="32" width="130" height="30" rx="5" fill="#DCE6F0" stroke="#6A8BAF"/>
 <text x="150" y="52" text-anchor="middle" font-size="13" fill="#253439">one model layer</text>
 <path d="M150 62v26" stroke="#444" stroke-width="1.5"/><path d="M145.5 86h9l-4.5 8z" fill="#444"/>
-<text x="160" y="82" text-anchor="start" font-size="12.5" fill="#56636A">copied by a transcoder</text>
+<text x="160" y="82" text-anchor="start" font-size="12.5" fill="#56636A">sparse copy</text>
 <path d="M38 98v112M45 98v112M52 98v112M59 98v112M66 98v112M73 98v112M80 98v112M87 98v112M94 98v112M101 98v112M108 98v112M115 98v112M122 98v112M129 98v112M136 98v112M143 98v112M150 98v112M157 98v112M164 98v112M171 98v112M178 98v112M185 98v112M192 98v112M199 98v112M206 98v112M213 98v112M220 98v112M227 98v112M234 98v112M241 98v112M248 98v112M255 98v112M262 98v112M38 98h224M38 105h224M38 112h224M38 119h224M38 126h224M38 133h224M38 140h224M38 147h224M38 154h224M38 161h224M38 168h224M38 175h224M38 182h224M38 189h224M38 196h224M38 203h224M38 210h224" stroke="#CBD5DF" stroke-width=".8" fill="none"/>
 <path d="M129 105h7v7h-7zM115 168h7v7h-7zM122 161h7v7h-7zM206 154h7v7h-7zM171 105h7v7h-7zM45 140h7v7h-7zM199 105h7v7h-7zM220 154h7v7h-7zM108 161h7v7h-7zM101 133h7v7h-7zM150 196h7v7h-7zM66 112h7v7h-7zM185 119h7v7h-7zM171 126h7v7h-7zM38 119h7v7h-7zM185 168h7v7h-7z" fill="#2F5F8A"/>
-<text x="150" y="230" text-anchor="middle" font-size="12.5" fill="#56636A">512 switches (concepts), 16 on</text>
+<text x="150" y="230" text-anchor="middle" font-size="12.5" fill="#56636A">512 switches = concepts, 16 on</text>
 </svg>
 <svg viewBox="0 0 420 250" role="img" aria-label="The Empire Strikes Back is removed. Adventure drops 25%, three Sci-Fi concepts drop 20%, 7% and 6%, one Sci-Fi concept gets 6% stronger">
 <text x="210" y="18" text-anchor="middle" font-size="15" fill="#253439" font-weight="600">(c) Which movie drives which concept?</text>
@@ -91,7 +91,7 @@
 <text x="56.5" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">remove one movie</text><text x="225" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">change of each concept</text><text x="370.5" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">top pick</text>
 </svg>
     </div>
-    <figcaption><b>Figure 2.</b> User 2516. (a) Fair credit for each of the last 12 movies. (b) A transcoder copies a layer into 512 switches, 16 on; each switch is a concept. (c) Remove one movie and see which concepts drop.</figcaption>
+    <figcaption><b>Figure 2.</b> User 2516. (a) Credit of each recent movie. (b) A transcoder copies a layer into switches; each is a concept. (c) Remove a movie, see which concepts drop.</figcaption>
   </figure>
 </section>
 
@@ -99,20 +99,20 @@
   <div class="text"><h2>Results</h2></div>
   <div class="tbl">
   <table>
-    <caption><b>Table 1.</b> In %, higher is better, best in bold. Mean of 12 runs (4 datasets, 3 seeds); Names: movies only, 1 seed.</caption>
+    <caption><b>Table 1.</b> In %, higher is better. Mean of 12 runs (4 datasets &times; 3 seeds); Names: 1 seed, movies only.</caption>
     <thead><tr><th scope="col">Test</th><th scope="col">Ours</th><th scope="col">Other methods</th><th scope="col">Random</th></tr></thead>
     <tbody>
-    <tr><th scope="row"><em>Movies</em>Delete top 3 movies: top pick changes?</th><td>85.3</td><td><span><b>87.2</b> SPINRec</span></td><td>39.5</td></tr>
-    <tr><th scope="row"><em>Repair</em>Delete key movie, repair 16 parts: score back?</th><td><b>41.2</b></td><td><span>39.3 SAE (standard)</span><span>37.4 neurons</span></td><td>12.8</td></tr>
-    <tr><th scope="row"><em>Switch off</em>Switch off 5 concepts: top pick changes?</th><td>35.9</td><td><span><b>63.7</b> category direction*</span><span>29.4 neurons</span></td><td>14.2</td></tr>
-    <tr><th scope="row"><em>Names</em>Name alone: which users turn it on?</th><td><b>75.7</b></td><td><span>69.5 RecSAE</span></td><td>50&dagger;</td></tr>
+    <tr><th scope="row"><em>Movies</em>Delete top 3 movies: pick changes?</th><td>85.3</td><td><span><b>87.2</b> SPINRec</span></td><td>39.5</td></tr>
+    <tr><th scope="row"><em>Repair</em>Delete key movie, patch 16 parts: score back?</th><td><b>41.2</b></td><td><span>39.3 SAE (standard)</span><span>37.4 neurons</span></td><td>12.8</td></tr>
+    <tr><th scope="row"><em>Switch off</em>Switch off 5 concepts: pick changes?</th><td>35.9</td><td><span><b>63.7</b> category direction*</span><span>29.4 neurons</span></td><td>14.2</td></tr>
+    <tr><th scope="row"><em>Names</em>Name alone: finds its users?</th><td><b>75.7</b></td><td><span>69.5 RecSAE</span></td><td>50&dagger;</td></tr>
     </tbody>
   </table>
   <p class="note">SAE: sparse autoencoder. * Uses category labels. &dagger; Shuffled names.</p>
   </div>
   <figure id="map">
     <div id="mapbox"></div>
-    <figcaption><b>Figure 3.</b> Up: cut it, does the result change? Right: one concept, one category? Mean of the same 12 runs. Tap a dot for numbers.</figcaption>
+    <figcaption><b>Figure 3.</b> Up: more score repaired. Right: concepts match categories better. Same 12 runs. Tap a dot.</figcaption>
   </figure>
 </section>
 
@@ -120,8 +120,7 @@
   <h2>Limits</h2>
   <ul>
     <li>Lead over standard SAE: not significant.</li>
-    <li>Neurons tie with ours on movies, match categories better.</li>
-    <li>Names: movies only, 1 seed (76 vs 70).</li>
+    <li>Neurons tie with ours on movies.</li>
     <li>Category directions (use labels) beat us at deleting and steering.</li>
     <li>One recommender type, 4 datasets, 3 seeds.</li>
   </ul>
@@ -151,7 +150,7 @@
 }</pre>
 </section>
 </main>
-<footer>Course project, Big Data Analytics, National Yang Ming Chiao Tung University, Fall 2026.</footer>
+<footer>Course project, Fall 2026.</footer>
 <script src="assets/data.js"></script>
 <script src="main.js"></script>
 </body>
