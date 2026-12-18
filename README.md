@@ -1,10 +1,10 @@
 <p align="center">
   <h1 align="center">RecCircuit: From Movies to Concepts to Recommendations</h1>
   <p align="center">
-    <strong>Li-Zhong Szu-Tu</strong> (Evaluation) ·
-    <strong>Hsien-Chun Huang</strong> (Method) ·
+    <strong>司徒立中 (Li-Zhong Szu-Tu)</strong> (Evaluation) ·
+    <strong>黃献竤</strong> (Method) ·
     <strong>Huynh Nguyen Van Khanh</strong> (Presentation) ·
-    <strong>Chia-Ping Hsiao</strong> (Slides) ·
+    <strong>蕭佳蘋</strong> (Slides) ·
     <strong>Chris Domingo</strong> (Baselines)
     <br>
     NYCU Big Data Analytics, Fall 2026, Group 4
