@@ -1,11 +1,11 @@
 <p align="center">
   <h1 align="center">RecCircuit: From Movies to Concepts to Recommendations</h1>
   <p align="center">
-    <strong>司徒立中 (Li-Zhong Szu-Tu)</strong> (Evaluation) ·
-    <strong>黃献竤</strong> (Method) ·
-    <strong>Huynh Nguyen Van Khanh</strong> (Presentation) ·
-    <strong>蕭佳蘋</strong> (Slides) ·
-    <strong>Chris Domingo</strong> (Baselines)
+    <strong>黃献竤</strong> (414551002, Method) ·
+    <strong>Huynh Nguyen Van Khanh</strong> (314561007, Presentation) ·
+    <strong>司徒立中</strong> (315551056, Evaluation) ·
+    <strong>蕭佳蘋</strong> (315551078, Slides) ·
+    <strong>Chris Domingo</strong> (315540018, Baselines)
     <br>
     NYCU Big Data Analytics, Fall 2026, Group 4
   </p>
@@ -14,6 +14,9 @@
     <a href="docs/evaluation.md"><img src="https://img.shields.io/badge/Docs-Evaluation-blue" alt="Docs"></a>
     <a href="compare/README.md"><img src="https://img.shields.io/badge/Baselines-compare%2F-orange" alt="Baselines"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="License"></a>
+  </p>
+  <p align="center">
+    Slides: <a href="slides/talk15.pdf">15-min talk</a> · <a href="slides/onsite5.pdf">5-min talk</a> · Video: coming soon
   </p>
 </p>
 <div align="center">
@@ -29,7 +32,7 @@
 - Our concepts are the most faithful dictionary on recovery (41.2% vs 37.4% for neurons), but the lead over SAE is not significant, neurons tie on movies, and neurons match genre labels better.
 
 ## Table of Contents
-- [News](#news) · [Installation](#installation) · [Data](#data) · [Quick Start](#quick-start) · [Results](#results) · [Repository Structure](#repository-structure) · [Docs](#docs) · [Acknowledgement](#acknowledgement) · [License](#license)
+- [News](#news) · [Installation](#installation) · [Data](#data) · [Quick Start](#quick-start) · [Results](#results) · [Repository Structure](#repository-structure) · [Docs](#docs) · [Citation](#citation) · [Acknowledgement](#acknowledgement) · [License](#license)
 
 ## News
 - **[2026-12]** Code, results and talk for the course final project.
@@ -46,6 +49,7 @@ MovieLens-1M and Amazon Reviews 2023 Baby, Pet, Electronics; 3 model seeds each.
 ```bash
 bash download.sh ml1m             # no name = all; -j N = N files at once
 ```
+Amazon Books (extra check): `bash download.sh books`. `run_all.sh` does not run Books, and the repo has no Books script beyond `recircuit/data.py` support (`train.py books`, then the evals by hand).
 
 ## Quick Start
 ```bash
@@ -102,7 +106,7 @@ evals/       E1 recon, E2 restore, film level, concept AUC, sanity, concept dele
 analysis/    paired tests, tables, figures (read out/*.json only)
 compare/     TRACE, RecSAE, PGPR, PEARLM baselines on the same tests (own README)
 docs/        evaluation.md: commands, flags, time, extending
-slides/      group deck
+slides/      final talk slides (PDF)
 ckpt/, out/  models, dictionaries, result json and figures
 assets/      README picture
 ```
@@ -112,6 +116,17 @@ assets/      README picture
 |---|---|
 | [docs/evaluation.md](docs/evaluation.md) | commands in order, what each eval measures, flags, sanity checks, GPU time, how to extend |
 | [compare/README.md](compare/README.md) | baseline layout, commands, reproductions, findings, 3-seed re-run |
+
+## Citation
+```bibtex
+@misc{reccircuit2026,
+  title        = {RecCircuit: From Movies to Concepts to Recommendations},
+  author       = {黃献竤 and Huynh Nguyen Van Khanh and 司徒立中 and 蕭佳蘋 and Chris Domingo},
+  year         = {2026},
+  howpublished = {\url{https://github.com/SIAN-HONG/BigData2026-FinalProject}},
+  note         = {NYCU Big Data 2026 final project}
+}
+```
 
 ## Acknowledgement
 Built on SASRec, TRACE, RecSAE, PGPR / PEARLM (through hopwise), MovieLens-1M and Amazon Reviews 2023. Course: NYCU Big Data Analytics, Fall 2026.

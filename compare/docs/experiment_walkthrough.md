@@ -1,130 +1,130 @@
-# RecCircuit 實驗流程說明（給懂 AI、不熟推薦系統的人）
+# RecCircuit Experiment Walkthrough (for readers who know AI but not recommender systems)
 
-更新：2026-12-12。所有數字都來自實際跑出來的結果檔；詳細數字表在 `experiment_summary.md`。
-
----
-
-## 0. 先用一段話講我們在做什麼
-
-- **推薦模型 SASRec** 就像一個很小的 GPT。GPT 讀一串字，預測下一個字；SASRec 讀「你最近看過的電影」這一串，預測你下一部會看哪一部。它也是 Transformer，有 attention 和 MLP，只是小很多：我們用的是 2 層、2 個 head、64 維。
-- **我們的問題**：模型推薦了《魔鬼終結者》，它「內部」是怎麼算出來的？是哪幾部看過的片、經過哪幾條 attention、哪幾個內部特徵，一路傳到這個推薦？
-- **我們的方法（RecCircuit）**：借用 LLM 可解釋性領域的 circuit tracing（例如 Anthropic 用 transcoder 拆解 LLM 的做法），搬到推薦模型上。
-  - 把模型拆成很多可以開關的「單位」，共兩種：
-    - **attention 邊**：「第幾層、第幾個 head，從第幾部片傳資訊到最後位置」。
-    - **MLP 的字典特徵**：用 transcoder 把 MLP 拆成 512 個稀疏、比較好解釋的特徵。
-  - 用 Integrated Gradients（IG）幫每個單位打一個重要性分數。
-  - 只留下最重要的 K 個單位，就叫「電路」。其他單位設成平均值，也就是「關掉」。
-- **要證明的事**：我們找出來的電路，比其他解釋方法更「忠實」（真的是模型在用的東西），而且更「看得懂」（人或 LLM 能替它取名字）。
+Updated: 2026-12-12. All numbers come from real result files. Detailed number tables are in `experiment_summary.md`.
 
 ---
 
-## 1. 三個評估方式（整份報告都用這三把尺）
+## 0. What we are doing, in one paragraph
 
-用 AI 的語言來說，這三個都是「消融實驗」或「可解釋性評分」。
-
-| | 問的問題 | 怎麼做 | 分數意義 |
-|---|---|---|---|
-| **E1 Ranking** | 只留 K 個單位，模型還算得出一樣的答案嗎？ | 只保留 K 個最重要的單位，其他設成平均，看前 10 名推薦還剩幾成一樣 | 越高越好，代表少數單位就抓住了主要計算 |
-| **E2 Recovery** | 你說的「因果路徑」是真的嗎？ | 先刪掉一部最關鍵的電影，推薦分數會掉；再只把 K 個單位換回原本的值，看分數救回幾成 | 越高越好。0% = 沒救回，100% = 完全救回 |
-| **E3 Names** | 單位看得懂嗎？ | 讓 LLM（Qwen2.5-VL-7B）看某個特徵最常在哪些使用者身上亮起，替它取名字；再讓另一次 LLM 只看名字，猜新使用者身上它會不會亮 | AUC，50 = 亂猜，越高代表名字越準 |
-
-E2 還有一個比較嚴格的版本，叫「不靠被刪那部片自己的路徑」：連被刪那部片直接連出去的 attention 邊都不准用，看還能不能救回。這是在測方法有沒有找到「間接」的影響路徑。
-
-**比較對象（baseline）**，全部放在同一個模型、同一批使用者上比：
-
-| 方法 | 出處 | 它的單位是什麼 | 一句話 |
-|---|---|---|---|
-| neurons / PCA / SAE | 一般可解釋性做法 | MLP 神經元、主成分、SAE 特徵 | 拆法不同，排序和評估跟我們一樣 |
-| leave-one-out | 最簡單的歸因 | 每部看過的片 | 逐一拿掉每部片，看第一名掉多少 |
-| **TRACE** | RecSys '26 | 看過的片 | 找「最少改幾部片就能改變推薦」（反事實搜尋） |
-| **RecSAE** | arXiv 2411.06112 | 最終使用者向量上的 SAE 特徵 | 在模型最後的輸出向量上訓練 SAE |
-| **PGPR / PEARLM** | 路徑式解釋（老師建議） | 知識圖譜上的路徑 | 用「你看過 A，A 和 B 同導演，所以推 B」這類路徑當解釋 |
+- **The recommender SASRec** is like a very small GPT. GPT reads a sequence of words and predicts the next word. SASRec reads the sequence of movies you watched recently and predicts the next movie you will watch. It is also a Transformer with attention and MLP, just much smaller: we use 2 layers, 2 heads, 64 dimensions.
+- **Our question**: the model recommends *The Terminator*. How does it compute this "inside"? Which watched movies, which attention paths, and which internal features carry the signal to this recommendation?
+- **Our method (RecCircuit)**: we borrow circuit tracing from LLM interpretability (for example, Anthropic's use of transcoders to decompose LLMs) and apply it to recommenders.
+  - We split the model into many "units" that can be switched on or off. There are two kinds:
+    - **Attention edges**: "which layer, which head, passing information from which movie to the last position".
+    - **MLP dictionary features**: we use a transcoder to split the MLP into 512 sparse features that are easier to interpret.
+  - We score each unit's importance with Integrated Gradients (IG).
+  - We keep only the top K units. This is the "circuit". All other units are set to their mean value, which means "off".
+- **What we want to show**: our circuit is more "faithful" than other explanation methods (it is what the model really uses), and more "readable" (a person or an LLM can give it a name).
 
 ---
 
-## 2. 資料
+## 1. Three evaluations (used as the three yardsticks throughout the report)
 
-- 主要資料：**MovieLens-1M**，6,040 人對約 3,400 部電影的 100 萬筆評分，是推薦系統最常用的公開資料集。
-- 我們把使用者分成兩半：
-  - 一半拿來訓練字典、計算平均值。
-  - 另一半拿來評估：E1、E2 各抽 3,000 人。
-- 各篇論文的前處理不同。例如 RecSAE 只留 4 星以上，資料少了快一半，模型也只有 1 層、1 個 head。所以分數不能跨論文直接比，必須放在同一個模型上重做，這也是後面實驗的設計原則。
+In AI terms, all three are ablation experiments or interpretability scores.
+
+| | Question | How | What the score means |
+|---|---|---|---|
+| **E1 Ranking** | With only K units kept, can the model still compute the same answer? | Keep only the K most important units, set the others to their mean, and see how much of the top-10 recommendation stays the same | Higher is better. A few units capture the main computation |
+| **E2 Recovery** | Is the "causal path" you claim real? | First delete the single most critical movie, so the recommendation score drops. Then patch only K units back to their original values and see how much of the score comes back | Higher is better. 0% = nothing recovered, 100% = fully recovered |
+| **E3 Names** | Are the units understandable? | An LLM (Qwen2.5-VL-7B) sees the users on which a feature fires most, and names it. Then another LLM call sees only the name and guesses whether the feature fires on a new user | AUC. 50 = random guess. Higher means the names are more accurate |
+
+E2 also has a stricter version, "without the deleted movie's own paths". We do not allow any attention edge that goes directly out of the deleted movie, and see if the score can still be recovered. This tests whether the method finds "indirect" influence paths.
+
+**Baselines**, all compared on the same model and the same users:
+
+| Method | Source | What its unit is | One sentence |
+|---|---|---|---|
+| neurons / PCA / SAE | Common interpretability practice | MLP neurons, principal components, SAE features | Different decomposition. Ranking and evaluation are the same as ours |
+| leave-one-out | The simplest attribution | Each watched movie | Remove each movie one at a time and see how much the top-1 score drops |
+| **TRACE** | RecSys '26 | Watched movies | Find the fewest movies to change so that the recommendation changes (counterfactual search) |
+| **RecSAE** | arXiv 2411.06112 | SAE features on the final user vector | Train an SAE on the model's final output vector |
+| **PGPR / PEARLM** | Path-based explanation (suggested by the professor) | Paths on a knowledge graph | Use paths such as "you watched A, A and B share a director, so we recommend B" as the explanation |
 
 ---
 
-## 3. 實驗一個一個說明
+## 2. Data
 
-### 實驗 A：我們自己的結果能不能重現？
+- Main dataset: **MovieLens-1M**, 1 million ratings from 6,040 users on about 3,400 movies. It is the most common public dataset for recommenders.
+- We split the users into two halves:
+  - One half is used to train the dictionary and compute the mean values.
+  - The other half is used for evaluation: 3,000 users each for E1 and E2.
+- Each paper preprocesses data differently. For example, RecSAE keeps only ratings of 4 stars and above, which cuts the data by almost half, and its model has only 1 layer and 1 head. So scores cannot be compared directly across papers. They must be redone on the same model. This is the design principle of the experiments below.
 
-- **目的**：在比別人之前，先確定我們自己的數字是對的。
-- **做法**：
-  1. 用 GitHub 上的程式從頭訓練一次。
-  2. 用組員上傳的模型再跑一次。
-- **結果**：
-  - 程式本身可以重現：用組員的模型重跑，數字和組員上傳的結果檔一模一樣。E3 也一樣，我們重跑 75.7，組員 75.8。
-  - 不用訓練的方法（neurons、PCA）和簡報完全一致，代表推薦模型本身是同一個。
-  - 要訓練的字典（ours、SAE）和簡報對不上，例如 E2 簡報 45.6、上傳版 44.5，代表上傳的字典不是做簡報時那一版。
-  - 重新訓練一次，分數會變動約 1–3 分。ours 和 neurons 在 E2 上的差距（44.5 vs 44.6）小於這個變動。
-- **學到什麼**：「ours 每一項都最好」的說法不夠穩，需要多種子實驗確認（下一步）。
+---
 
-### 實驗 B：重現 TRACE 論文
+## 3. The experiments, one by one
 
-- **目的**：確定我們跑的 TRACE 是正確的版本，再拿來比。
-- **它在做什麼**：在使用者的觀看紀錄裡，找「最少要換掉幾部片，推薦結果就會改變」。被換掉的片就是它的解釋。
-- **和論文比**（SASRec / ML-1M，3 個種子）：
+### Experiment A: Can we reproduce our own results?
 
-| 項目 | 我們 | 論文 | 一致？ |
+- **Goal**: before comparing with others, make sure our own numbers are right.
+- **How**:
+  1. Train from scratch with the code on GitHub.
+  2. Run again with the model uploaded by a teammate.
+- **Results**:
+  - The code itself is reproducible: rerunning with the teammate's model gives numbers identical to the teammate's uploaded result files. E3 is the same too: we get 75.7, the teammate got 75.8.
+  - Methods that need no training (neurons, PCA) match the slides exactly. This means the recommender model itself is the same.
+  - Methods that need a trained dictionary (ours, SAE) do not match the slides. For example, E2 is 45.6 on the slides and 44.5 in the uploaded version. So the uploaded dictionary is not the one used to make the slides.
+  - Retraining changes the scores by about 1–3 points. The gap between ours and neurons on E2 (44.5 vs 44.6) is smaller than this variation.
+- **Lesson**: the claim "ours is best on every metric" is not solid enough. We need multi-seed experiments to confirm (next step).
+
+### Experiment B: Reproduce the TRACE paper
+
+- **Goal**: make sure the TRACE we run is the correct version, then use it for comparison.
+- **What it does**: in a user's watch history, find the fewest movies to swap so that the recommendation changes. The swapped movies are its explanation.
+- **Compared with the paper** (SASRec / ML-1M, 3 seeds):
+
+| Item | Ours | Paper | Match? |
 |---|---|---|---|
-| SASRec 準確度 NDCG@10 | 0.1775 | 0.1775 | ✓ 完全一樣 |
-| bring-in 成功率 | 0.898 | 約 0.92 | ✓ |
-| bring-in 平均改幾部片 | 2.23 | 約 2.18 | ✓ |
-| push-out 成功率 / 改幾部 | 1.0 / 1.0 | 1.0 / 1.0 | ✓ |
-| bring-in 改完的「自然度」ΔNLL | 0.105 | 0.1285 | ✗ 差約 0.02 |
-| push-out 的 GECE baseline | 改 2.02 部 | 約 3.03 部 | ✗ |
+| SASRec accuracy NDCG@10 | 0.1775 | 0.1775 | ✓ identical |
+| bring-in success rate | 0.898 | about 0.92 | ✓ |
+| bring-in average movies changed | 2.23 | about 2.18 | ✓ |
+| push-out success rate / movies changed | 1.0 / 1.0 | 1.0 / 1.0 | ✓ |
+| bring-in "naturalness" ΔNLL after the change | 0.105 | 0.1285 | ✗ differs by about 0.02 |
+| push-out GECE baseline | changes 2.02 movies | about 3.03 movies | ✗ |
 
-- **結論**：主要結論「TRACE 成功率最高、改最少」重現成功，有兩個次要數字對不上。可能原因是缺套件後自己補裝的版本不同，或參數沒逐一核對。
-- **學到什麼**：在我們的 SASRec 上，TRACE 幾乎每次只改 1 部片，而那部片通常就是 leave-one-out 排第一的那部。所以 TRACE 在後面的評估裡幾乎等於 leave-one-out：E1 都是 39.1，E2 都是 32.6。
+- **Conclusion**: the main finding, "TRACE has the highest success rate and changes the fewest movies", is reproduced. Two secondary numbers do not match. Possible reasons: a missing package that we installed ourselves has a different version, or we did not check every parameter one by one.
+- **Lesson**: on our SASRec, TRACE changes only 1 movie almost every time, and that movie is usually the one ranked first by leave-one-out. So in the later evaluations TRACE is almost the same as leave-one-out: E1 is 39.1 for both, and E2 is 32.6 for both.
 
-### 實驗 C：重現 RecSAE 論文
+### Experiment C: Reproduce the RecSAE paper
 
-- **它在做什麼**：在模型最後輸出的「使用者向量」（相當於 LLM 最後一層的 hidden state）上訓練一個稀疏自編碼器（SAE），把向量拆成上千個「概念」。檢查重點是：用 SAE 重建的向量去推薦，準確度掉多少。
-- **和論文比**：
+- **What it does**: it trains a sparse autoencoder (SAE) on the model's final output "user vector" (like the last-layer hidden state of an LLM), and splits the vector into thousands of "concepts". The key check: when we recommend with the SAE-reconstructed vector, how much does accuracy drop?
+- **Compared with the paper**:
 
-| 項目 | 我們 | 作者 repo 的紀錄 | 論文表格 |
+| Item | Ours | Author repo's log | Paper table |
 |---|---|---|---|
-| 資料統計 | 6,032 人 / 3,125 部 / 574,197 筆 | 一樣 ✓ | 一樣 ✓ |
+| Data statistics | 6,032 users / 3,125 movies / 574,197 records | same ✓ | same ✓ |
 | SASRec NDCG@10 | 0.0884 | 0.0882 ✓ | 0.1049 ✗ |
-| SAE 重建後 NDCG@10（k=8） | 0.0768 | — | 0.0973 ✗ |
+| NDCG@10 after SAE reconstruction (k=8) | 0.0768 | — | 0.0973 ✗ |
 
-- **結論**：和作者程式碼的數字一致，但和論文表格差一截，因為論文的 SASRec 本身就比較高。另外論文寫 k=8，repo 腳本卻用 k=32，兩者互相矛盾，所以後面兩種都比。
+- **Conclusion**: our numbers match the author's code, but are clearly different from the paper table, because the paper's SASRec is itself higher. Also, the paper says k=8, but the repo script uses k=32. These contradict each other, so we compare both later.
 
-### 實驗 D：重現路徑式方法 PGPR、PEARLM（老師建議）
+### Experiment D: Reproduce the path-based methods PGPR and PEARLM (suggested by the professor)
 
-- **它們在做什麼**：建一張知識圖譜，節點有使用者、電影、導演、演員、類型等。推薦的同時給出一條路徑，例如「你 → 看過《異形》→ 導演 Ridley Scott → 《銀翼殺手》」。
-  - **PGPR**：用強化學習的 agent 在圖上走路。
-  - **PEARLM**：用小型語言模型（distilgpt2）把路徑當成一句話「生成」出來。
-- **做法**：用 hopwise 框架（CIKM '25 tutorial）在 ML-1M 上訓練兩個模型，再測推薦準確度。
-- **一個重要發現**：原作者程式的 NDCG 算法比較寬鬆。分母只用「有命中的片」，所以數字會偏高；一般算法的分母用所有該命中的片。為了公平，兩種算法都算：
+- **What they do**: build a knowledge graph with nodes such as users, movies, directors, actors, and genres. Each recommendation comes with a path, for example "you → watched *Alien* → director Ridley Scott → *Blade Runner*".
+  - **PGPR**: a reinforcement-learning agent walks on the graph.
+  - **PEARLM**: a small language model (distilgpt2) "generates" the path as a sentence.
+- **How**: train both models on ML-1M with the hopwise framework (CIKM '25 tutorial), then measure recommendation accuracy.
+- **An important finding**: the original authors' code computes NDCG in a looser way. The denominator uses only the movies that were hit, so the numbers are inflated. The usual way uses all the movies that should be hit in the denominator. For fairness, we compute both:
 
-| 原作者算法 NDCG / MRR | 我們 | 論文 |
+| Original authors' NDCG / MRR | Ours | Paper |
 |---|---|---|
 | PGPR | 0.187 / 0.140 | 0.28 / 0.21 |
-| PEARLM（生成設定改成原作者的） | 0.224 / 0.182 | 0.44 / 0.31 |
+| PEARLM (generation setting changed to the original authors') | 0.224 / 0.182 | 0.44 / 0.31 |
 
-- **結論**：
-  - PGPR：Recall 和論文一樣，其他指標約為論文的 2/3。
-  - PEARLM：約為論文的一半。
-  - 趨勢和論文一致，PEARLM 比 PGPR 好，但絕對數字沒有完全重現。
-  - 可能原因：hopwise 的實作和原作者不同，資料也稍有差異（2,977 vs 2,984 部片）。另外論文報的是「掃過模型大小、取樣數、路徑長度後的最佳結果」。
-- **學到什麼**：這兩個模型可以用，夠拿來當「路徑式解釋」的比較對象。我們關心的是解釋的忠實度，不是它們自己的推薦準確度。
+- **Conclusion**:
+  - PGPR: Recall matches the paper. The other metrics are about 2/3 of the paper.
+  - PEARLM: about half of the paper.
+  - The trend matches the paper: PEARLM is better than PGPR. But the absolute numbers are not fully reproduced.
+  - Possible reasons: hopwise's implementation differs from the original authors', and the data differs slightly (2,977 vs 2,984 movies). Also, the paper reports "the best result after sweeping model size, number of samples, and path length".
+- **Lesson**: these two models are usable. They are good enough as the comparison for "path-based explanation". We care about explanation faithfulness, not their own recommendation accuracy.
 
-### 實驗 E：在我們的模型上比較 ours vs TRACE vs RecSAE
+### Experiment E: Compare ours vs TRACE vs RecSAE on our model
 
-- **設計**：同一個 SASRec、同一批 3,000 位使用者、同一套評估程式。
-  - 別人的方法解釋的是「哪部片重要」，所以換算成我們電路裡「從那部片出發的 attention 邊」再比較。
-  - RecSAE 則直接用它的 SAE 特徵當單位。
+- **Design**: same SASRec, same 3,000 users, same evaluation code.
+  - Other methods explain "which movie matters". So we convert that into "the attention edges that start from that movie" in our circuit, and then compare.
+  - RecSAE directly uses its SAE features as units.
 
-**E1（保留 K 個單位，前 10 名還剩幾成一樣）**
+**E1 (keep K units, how much of the top 10 stays the same)**
 
 | K | 4 | 16 | 32 | 128 |
 |---|---|---|---|---|
@@ -132,24 +132,24 @@ E2 還有一個比較嚴格的版本，叫「不靠被刪那部片自己的路�
 | RecSAE | **34.5** | **45.8** | 51.5 | 60.8 |
 | TRACE | 21.9 | 39.1 | 46.5 | 54.4 |
 
-- 單位很少（K 很小）時 RecSAE 比較好，因為它的特徵直接長在最終輸出上。
-- K=16 打平。
-- K 越大我們越好。
+- With very few units (small K), RecSAE is better, because its features sit directly on the final output.
+- At K=16, it is a tie.
+- The larger K gets, the better we are.
 
-**E2（刪掉關鍵電影，放回 K=16 個單位救回幾成）**
+**E2 (delete the key movie, patch back K=16 units, how much is recovered)**
 
-| | 救回 | 和 ours 的差（95% 信賴區間） | 不靠被刪那部片自己的路徑 |
+| | Recovered | Gap to ours (95% confidence interval) | Without the deleted movie's own paths |
 |---|---|---|---|
 | **ours** | **44.5** | — | **25.1** |
-| RecSAE | 38.3 | −6.2（−9.2 ~ −3.4） | 不適用 |
-| TRACE | 32.6 | −11.9（−13.1 ~ −10.6） | 4.6 |
+| RecSAE | 38.3 | −6.2 (−9.2 ~ −3.4) | not applicable |
+| TRACE | 32.6 | −11.9 (−13.1 ~ −10.6) | 4.6 |
 
-- 我們顯著贏。
-- 最有說服力的是最後一欄：不准用被刪那部片自己的路徑時，ours 還能救回 25%，TRACE 只剩 4.6%。TRACE 只說得出「哪部片重要」，說不出影響是「經過哪裡」傳過去的；我們的電路有中間的傳遞路徑。
+- We win significantly.
+- The most convincing part is the last column. When the deleted movie's own paths are not allowed, ours still recovers 25%, while TRACE drops to 4.6%. TRACE can only say "which movie matters". It cannot say "where the influence passes through". Our circuit has the intermediate paths.
 
-**E3（LLM 命名分數 AUC）**
+**E3 (LLM naming score, AUC)**
 
-| | AUC | 名字打亂後（對照組） |
+| | AUC | After shuffling names (control) |
 |---|---|---|
 | **ours** | **75.7** | 47.2 |
 | neurons | 69.9 | 51.5 |
@@ -157,76 +157,76 @@ E2 還有一個比較嚴格的版本，叫「不靠被刪那部片自己的路�
 | SAE | 68.6 | 50.4 |
 | PCA | 60.1 | 50.0 |
 
-- ours − RecSAE = +6.2（+0.3 ~ +12.2），勉強顯著。
-- 對照組：把名字打亂後都掉回 50 左右，證明分數來自名字本身的內容，不是評分方式有偏差。
+- ours − RecSAE = +6.2 (+0.3 ~ +12.2), barely significant.
+- Control: after shuffling names, all methods fall back to about 50. This shows the score comes from the content of the names, not from a bias in the scoring method.
 
-### 實驗 F：把路徑式方法放進同一把尺（PGPR、PEARLM）
+### Experiment F: Put the path-based methods on the same yardstick (PGPR, PEARLM)
 
-- **難點**：PGPR、PEARLM 是另一個模型，沒辦法直接拆 SASRec 的內部。
-- **換算方式**：
-  1. 對 SASRec 推薦的第一名 t，在知識圖譜裡列出所有「使用者 → 看過的片 i → 中間節點 → t」的路徑。中間節點可以是同導演、同演員、同類型，或另一位同時看過兩部片的使用者。
-  2. 用 PGPR、PEARLM 自己的模型替每條路徑打分（PGPR 用 agent 的走路機率，PEARLM 用語言模型的生成機率）。
-  3. 每部片取它最好的路徑分數，排出「哪部看過的片最重要」，再和 TRACE 一樣換算成 attention 邊。
-- **覆蓋率**：86–88% 的歷史位置找得到路徑；找不到的照 leave-one-out 排。
+- **Difficulty**: PGPR and PEARLM are different models, so we cannot open up SASRec's internals with them directly.
+- **How we convert**:
+  1. For the top-1 item t recommended by SASRec, list all "user → watched movie i → intermediate node → t" paths in the knowledge graph. The intermediate node can be the same director, the same actor, the same genre, or another user who watched both movies.
+  2. Score each path with PGPR's or PEARLM's own model (PGPR uses the agent's walking probability, PEARLM uses the language model's generation probability).
+  3. For each movie, take its best path score. This ranks "which watched movie matters most". Then, like TRACE, we convert it into attention edges.
+- **Coverage**: 86–88% of history positions have a path. Those with no path are ranked by leave-one-out.
 
-**結果（K=16）**
+**Results (K=16)**
 
-| | E1 | E2 救回 | ours 贏多少（E2） |
+| | E1 | E2 recovered | How much ours wins (E2) |
 |---|---|---|---|
 | **ours** | **45.4** | **44.5** | — |
-| leave-one-out（≈TRACE） | 39.1 | 32.6 | +11.9 |
-| PEARLM | 28.3 | 14.7 | +29.8（+28.3 ~ +31.4） |
-| PGPR | 21.5 | 7.2 | +37.3（+35.8 ~ +38.9） |
-| 隨機（下限） | 18.6 | 2.7 | +41.8 |
+| leave-one-out (≈TRACE) | 39.1 | 32.6 | +11.9 |
+| PEARLM | 28.3 | 14.7 | +29.8 (+28.3 ~ +31.4) |
+| PGPR | 21.5 | 7.2 | +37.3 (+35.8 ~ +38.9) |
+| random (lower bound) | 18.6 | 2.7 | +41.8 |
 
-- 另一個直觀的數字：SASRec 實際最依賴的那部片，排進該方法前 3 名的比例是 leave-one-out 80%、PEARLM 30%、PGPR 15%、隨機 5.5%。
-- **學到什麼**：
-  - 路徑方法比隨機好，但遠輸我們，也輸最簡單的 leave-one-out。
-  - 原因：知識圖譜路徑說的是「這兩部片語意上有關」，例如同導演，而不是「SASRec 實際上靠哪部片算出推薦」。它是一個「聽起來合理的事後說法」，對模型內部不忠實。這正好支持我們的賣點：直接從模型內部找真正在用的路徑。
-  - 要在簡報上講清楚的限制：路徑方法本來不是設計來解釋別的模型，換算方式是我們定的。
+- Another intuitive number: how often the movie SASRec actually relies on most is ranked in the method's top 3. It is 80% for leave-one-out, 30% for PEARLM, 15% for PGPR, and 5.5% for random.
+- **Lessons**:
+  - Path methods are better than random, but far worse than ours, and also worse than the simplest leave-one-out.
+  - Reason: a knowledge-graph path says "these two movies are related in meaning", for example the same director. It does not say "which movie SASRec actually used to compute the recommendation". It is a "plausible-sounding after-the-fact story" that is not faithful to the model's internals. This supports our selling point: find the paths the model really uses, directly from inside the model.
+  - A limit to state clearly on the slides: path methods were not designed to explain other models. The conversion is our own choice.
 
-### 實驗 G：到 RecSAE 自己的主場比（用它的資料、它的模型、它的 SAE）
+### Experiment G: Compare on RecSAE's home ground (its data, its model, its SAE)
 
-- **目的**：實驗 E 是「把 RecSAE 搬到我們的模型」。有人會問：是不是搬過來後它變弱了？所以反過來，到它的主場比。
-- **做法**：
-  1. 把 RecSAE 作者訓練好的 SASRec 權重轉進我們的程式。
-  2. **先驗證轉換正確**：我們算出的準確度和作者的紀錄完全一樣（0.0884；SAE 重建 0.0768 和 0.0877）。
-  3. 在這個模型上訓練我們的字典，用三把尺加上 RecSAE 論文自己的指標比較。信賴區間以使用者為單位重抽樣，因為 2,874 筆測試來自同樣的 226 個人。
-- **結果**：
+- **Goal**: Experiment E "moved RecSAE onto our model". Someone may ask: did it get weaker after the move? So we do the reverse and compare on its home ground.
+- **How**:
+  1. Convert the SASRec weights trained by the RecSAE authors into our code.
+  2. **First verify the conversion is correct**: the accuracy we compute is identical to the authors' log (0.0884; SAE reconstruction 0.0768 and 0.0877).
+  3. Train our dictionary on this model. Compare with the three yardsticks plus RecSAE's own metric. Confidence intervals resample by user, because the 2,874 test records come from the same 226 people.
+- **Results**:
 
-| | ours | RecSAE 論文設定（k=8） | RecSAE repo 設定（k=32） |
+| | ours | RecSAE paper setting (k=8) | RecSAE repo setting (k=32) |
 |---|---|---|---|
-| **E3 命名 AUC** | **82.4** | 71.0（ours 顯著贏 +11.4） | 74.5（ours 顯著贏 +7.9） |
-| **RecSAE 自己的指標**：留 32 個單位的 NDCG@10（原模型 0.0884） | 0.0865 | 0.0776（ours 顯著贏） | 0.0893（打平） |
-| **E1**（K=16） | 62.2 | 51.3 | 66.5 |
+| **E3 naming AUC** | **82.4** | 71.0 (ours wins significantly, +11.4) | 74.5 (ours wins significantly, +7.9) |
+| **RecSAE's own metric**: NDCG@10 with 32 units kept (original model 0.0884) | 0.0865 | 0.0776 (ours wins significantly) | 0.0893 (tie) |
+| **E1** (K=16) | 62.2 | 51.3 | 66.5 |
 
-- **E2 在這個模型上不適用，而且揭露了我們的弱點**：
-  - 這個模型的推薦，83% 的情況下最依賴的是「最新看的那一部」。
-  - 那部片自己的資訊是直接走 residual connection 到輸出，沒經過 attention 或 MLP。而我們的電路沒有替這條路設單位，所以刪掉它之後，就算把全部單位放回也救不回來。
-  - 類比 LLM：這像是「下一個字主要靠當前這個字本身」，而電路只追蹤 attention 和 MLP，漏掉了 residual 直通路。
-- **學到什麼**：
-  - 到別人的主場，命名品質還是我們明顯贏。
-  - 忠實度贏論文設定，和作者 repo 的設定打平。
-  - 弱點可以寫成未來改進：把「最後位置的 residual」也加成一個單位。
+- **E2 does not apply to this model, and it reveals a weakness of ours**:
+  - In 83% of cases, this model's recommendation depends most on "the most recently watched movie".
+  - That movie's own information goes directly to the output through the residual connection, without passing attention or MLP. Our circuit has no unit for this path. So after deleting that movie, even patching back all the units cannot recover the score.
+  - LLM analogy: it is like "the next word depends mainly on the current word itself", while the circuit only tracks attention and MLP and misses the direct residual path.
+- **Lessons**:
+  - On others' home ground, we still clearly win on naming quality.
+  - On faithfulness, we win against the paper setting and tie with the author repo setting.
+  - The weakness can be written as future work: add the "residual at the last position" as one more unit.
 
 ---
 
-## 4. 一張表總結
+## 4. One-table summary
 
-| 比較對象 | 重現和論文一致嗎 | 忠實度（E1/E2） | 可讀性（E3） |
+| Compared with | Does reproduction match the paper? | Faithfulness (E1/E2) | Readability (E3) |
 |---|---|---|---|
-| 我們自己 | 程式可重現；上傳的字典不是簡報版，數字會隨訓練變動 1–3 分 | — | — |
-| TRACE | 主要結論一致，2 個次要數字不一致 | E2 ours 顯著贏（+11.9） | 不適用（沒有特徵） |
-| RecSAE（我們的模型） | 和作者程式一致，和論文表格不一致 | E1 小 K 它贏、大 K 我們贏；E2 ours 顯著贏（+6.2） | ours 勉強顯著贏（+6.2） |
-| RecSAE（它的主場） | 轉換後和作者紀錄完全一致 | 贏 k=8、和 k=32 打平；E2 不適用 | ours 顯著贏兩種設定 |
-| PGPR / PEARLM | 趨勢一致，數字約論文的 1/2–2/3 | ours 大幅贏（+37 / +30） | 不適用 |
+| Ours | Code is reproducible. The uploaded dictionary is not the slides version. Numbers vary by 1–3 points with training | — | — |
+| TRACE | Main finding matches, 2 secondary numbers do not | E2: ours wins significantly (+11.9) | not applicable (no features) |
+| RecSAE (our model) | Matches the author's code, does not match the paper table | E1: it wins at small K, we win at large K. E2: ours wins significantly (+6.2) | ours barely wins significantly (+6.2) |
+| RecSAE (its home ground) | After conversion, identical to the author's log | Win at k=8, tie with k=32. E2 not applicable | ours wins significantly in both settings |
+| PGPR / PEARLM | Trend matches, numbers are about 1/2–2/3 of the paper | ours wins by a large margin (+37 / +30) | not applicable |
 
-**一句話結論**：
-- 跟「看片」的解釋（TRACE、路徑方法）比，我們找出的是模型內部真正在用的路徑，忠實度大幅領先。
-- 跟「看特徵」的解釋（SAE、RecSAE）比，我們的特徵更容易被命名，忠實度在大部分情況下持平或領先。
+**One-sentence conclusion**:
+- Against "movie-level" explanations (TRACE, path methods), we find the paths the model really uses inside, and lead by a large margin in faithfulness.
+- Against "feature-level" explanations (SAE, RecSAE), our features are easier to name, and our faithfulness is equal or ahead in most settings.
 
-**誠實要講的限制**：
-1. 結果會隨訓練變動 1–3 分，和 neurons 的差距在這個範圍內（待多種子確認）。
-2. 電路沒有包含最新那部片的 residual 直通路。
-3. 路徑方法的換算方式是我們定的。
-4. RecSAE 主場的 E3 中，我們只有 23 個特徵合格而且全部評了，可能稍微佔便宜。
+**Limits to state honestly**:
+1. Results vary by 1–3 points with training. The gap to neurons is within this range (to be confirmed with multiple seeds).
+2. The circuit does not include the direct residual path from the latest movie.
+3. The conversion for path methods is our own choice.
+4. In E3 on RecSAE's home ground, only 23 features qualified for us and all were scored, which may give us a slight advantage.

@@ -1,35 +1,35 @@
-# 實驗整理（2026-12-09，只用 ML-1M）
+# Experiment Summary (2026-12-09, ML-1M only)
 
-## 一、資料集
+## 1. Datasets
 
-三份程式都用 GroupLens 的 MovieLens-1M，原始資料都是同一個 `ratings.dat`（6,040 人、約 100 萬筆評分），但各自的前處理不同：
+All three codebases use GroupLens MovieLens-1M. The raw data is the same `ratings.dat` (6,040 users, about 1 million ratings). Each one preprocesses it differently:
 
-| | 我們的專案 (RecCircuit) | TRACE | RecSAE |
+| | Our project (RecCircuit) | TRACE | RecSAE |
 |---|---|---|---|
-| 留哪些評分 | 全部（1–5 星都算看過） | 全部 | **只留 4 星以上** |
-| 過濾規則 | 片子至少被評 5 次 | 5-core（人和片都至少 5 次） | 5-core |
-| 使用者 | 6,040 | 6,040 | 6,032 |
-| 電影 | 3,416 | 3,416 | 3,125 |
-| 互動筆數 | 999,611 | 999,611 | 574,197 |
-| 序列長度上限 | 100 | 100 | 20 |
-| SASRec 大小 | 2 層、2 頭、64 維 | 2 層、2 頭、64 維 | 1 層、1 頭、64 維 |
+| Which ratings are kept | All (1–5 stars all count as watched) | All | **Only 4 stars and above** |
+| Filtering rule | Each movie rated at least 5 times | 5-core (each user and movie at least 5 times) | 5-core |
+| Users | 6,040 | 6,040 | 6,032 |
+| Movies | 3,416 | 3,416 | 3,125 |
+| Interactions | 999,611 | 999,611 | 574,197 |
+| Max sequence length | 100 | 100 | 20 |
+| SASRec size | 2 layers, 2 heads, 64 dims | 2 layers, 2 heads, 64 dims | 1 layer, 1 head, 64 dims |
 
-- 我們和 TRACE 的資料一模一樣（人數、片數、筆數都相同），模型大小也一樣。
-- RecSAE 只留「喜歡」的評分，資料少了快一半，模型也比較小，所以它的分數不能直接跟我們比。要比較時，是把 RecSAE 的「方法」搬到我們的模型上重做。
-- 我們的專案再把 6,040 人分成兩半：3,035 人用來訓練字典、算平均值，3,005 人留著做評估（E1/E2 各抽 3,000 人）。
-- 簡報裡另外三個 Amazon 資料集（Baby、Pet、Electronics）這次不做。
+- Our data is identical to TRACE's (same users, movies, and interactions). The model size is the same too.
+- RecSAE keeps only "liked" ratings. It has almost half the data and a smaller model. So its scores cannot be compared directly with ours. To compare, we redo RecSAE's "method" on our model.
+- Our project also splits the 6,040 users in two. 3,035 users are used to train the dictionary and compute means. 3,005 users are held out for evaluation (E1/E2 each sample 3,000 users).
+- The three Amazon datasets in the slides (Baby, Pet, Electronics) are not run this time.
 
-## 二、我們自己的方法：能不能重現簡報的數字
+## 2. Our own method: can we reproduce the slide numbers?
 
-### 做了什麼
-1. 先用 GitHub 上的程式從頭訓練一次（自己訓練的版本）。
-2. 組員把簡報用的模型推上 GitHub 後，再用組員的模型重跑 E1/E2。
+### What we did
+1. First, we trained from scratch with the code on GitHub (our own training run).
+2. After the teammate pushed the slide model to GitHub, we reran E1/E2 with the teammate's model.
 
-### 結果
-- **程式本身可以重現**：用組員的模型在我們機器上重跑，數字和組員上傳的結果檔一模一樣，只有隨機對照組差 0.6 分（GPU 亂數不同造成）。
-- **但組員上傳的結果和簡報對不上**：
+### Results
+- **The code itself reproduces.** We reran with the teammate's model on our machine. The numbers match the teammate's uploaded result files exactly. Only the random baseline differs, by 0.6 points (different GPU random numbers).
+- **But the teammate's uploaded results do not match the slides:**
 
-| E2 救回比例 (K=16, ML-1M) | 簡報 | 組員上傳的模型 | 我們自己從頭訓練 |
+| E2 recovery ratio (K=16, ML-1M) | Slides | Teammate's uploaded model | Our own from-scratch run |
 |---|---|---|---|
 | neurons | 44.6 | 44.6 ✓ | 43.2 |
 | PCA | 38.4 | 38.4 ✓ | 36.1 |
@@ -37,7 +37,7 @@
 | SAE (std) | 39.9 | 40.1 | 39.1 |
 | **ours** | **45.6** | **44.5** | **42.7** |
 
-| E3 命名分數 AUC (ML-1M) | 簡報 | 組員上傳的結果 |
+| E3 naming score AUC (ML-1M) | Slides | Teammate's uploaded results |
 |---|---|---|
 | neurons | 71.6 | 69.9 |
 | PCA | 59.9 | 60.1 |
@@ -45,199 +45,199 @@
 | SAE (std) | 70.4 | 70.5 |
 | **ours** | **67.6** | **75.8** |
 
-- 白話解釋：不用訓練的方法（neurons、PCA）完全對得上，代表推薦模型是同一個；要訓練的字典（ours、SAE）都對不上，代表上傳的字典不是做簡報時那一版。
-- 影響：用上傳的版本，ML-1M 的 E2 我們 44.5 **輸 neurons 44.6 一點點**（等於打平），跟簡報「每個資料集都最好」的說法不一致；E3 反而我們變成第一名。
-- 自己從頭訓練一次，數字又不一樣（ours 42.7 vs neurons 43.2），代表**結果會隨訓練的隨機性變動約 1–3 分**，排名不夠穩。
-- 簡報裡 Terminator 那個例子（救回 74%）在自己訓練的模型上不成立（同一個使用者的第一推薦變成別的片），只在原本那個模型上才有。
-- 待辦：請組員確認並上傳做簡報時那一版字典。
+- In plain words: the methods that need no training (neurons, PCA) match exactly, so the recommender model is the same. The methods that train a dictionary (ours, SAE) do not match. So the uploaded dictionary is not the version used for the slides.
+- Effect: with the uploaded version, on ML-1M E2 ours is 44.5, **slightly below neurons at 44.6** (a tie). This conflicts with the slide claim of "best on every dataset". On E3, ours becomes first instead.
+- Our own from-scratch run gives different numbers again (ours 42.7 vs neurons 43.2). So **results vary by about 1–3 points with training randomness**, and the ranking is not stable enough.
+- The Terminator example in the slides (74% recovered) does not hold on our own trained model (the same user's top recommendation becomes a different movie). It holds only on the original model.
+- To do: ask the teammate to confirm and upload the dictionary version used for the slides.
 
-## 三、TRACE（RecSys '26）重現
+## 3. TRACE (RecSys '26) reproduction
 
-### 它在做什麼
-找「最少改幾部片，就能讓推薦結果改變」。
-- push-out：把原本第一名推出去。
-- bring-in：把排名 2–50 的某部片拉到第一名。
-比較對象：GECE（基因演算法）、Greedy（貪婪法）、Random（亂改）。
+### What it does
+It finds the fewest movies to change so that the recommendation changes.
+- push-out: push the original top-1 out.
+- bring-in: pull a movie ranked 2–50 up to top-1.
+Compared against: GECE (genetic algorithm), Greedy, Random (random edits).
 
-### 和原論文比較（SASRec / ML-1M，3 個隨機種子，每次 500 人）
+### Comparison with the original paper (SASRec / ML-1M, 3 random seeds, 500 users each)
 
-| | 我們重跑 | 原論文 | 一致嗎 |
+| | Our rerun | Original paper | Consistent? |
 |---|---|---|---|
-| SASRec 準確度 HR@10 / NDCG@10 | 0.3079 / 0.1775 | 0.3079 / 0.1775 | ✓ 完全一樣 |
-| bring-in TRACE 成功率 | 0.898 | 約 0.92 | ✓ 接近 |
-| bring-in TRACE 查詢次數 | 1088 | 約 1100 | ✓ |
-| bring-in TRACE 平均改幾部片 | 2.23 | 約 2.18 | ✓ |
-| bring-in TRACE ΔNLL（越小越自然） | 0.105 | 0.1285 | ✗ 差了約 0.02 |
-| bring-in GECE 成功率 / ΔNLL | 0.261 / 0.588 | 約 0.27 / 0.582 | ✓ |
-| bring-in Greedy 成功率 | 0.600 | 約 0.61 | ✓ |
-| push-out TRACE 成功率 / 改幾部 / ΔNLL | 1.0 / 1.0 / −0.019 | 1.0 / 1.0 / −0.021 | ✓ |
-| push-out TRACE 查詢次數 | 134 | 約 105 | 稍多 |
-| push-out GECE 成功率 / 查詢 / 改幾部 / ΔNLL | 1.0 / 332 / 2.02 / 0.121 | 約 0.95 / 560 / 3.03 / 0.025 | ✗ 差很多 |
+| SASRec accuracy HR@10 / NDCG@10 | 0.3079 / 0.1775 | 0.3079 / 0.1775 | ✓ identical |
+| bring-in TRACE success rate | 0.898 | about 0.92 | ✓ close |
+| bring-in TRACE queries | 1088 | about 1100 | ✓ |
+| bring-in TRACE avg. movies changed | 2.23 | about 2.18 | ✓ |
+| bring-in TRACE ΔNLL (lower = more natural) | 0.105 | 0.1285 | ✗ off by about 0.02 |
+| bring-in GECE success rate / ΔNLL | 0.261 / 0.588 | about 0.27 / 0.582 | ✓ |
+| bring-in Greedy success rate | 0.600 | about 0.61 | ✓ |
+| push-out TRACE success rate / movies changed / ΔNLL | 1.0 / 1.0 / −0.019 | 1.0 / 1.0 / −0.021 | ✓ |
+| push-out TRACE queries | 134 | about 105 | slightly more |
+| push-out GECE success rate / queries / movies changed / ΔNLL | 1.0 / 332 / 2.02 / 0.121 | about 0.95 / 560 / 3.03 / 0.025 | ✗ far off |
 
-（「約」= 論文只畫在圖上，是從圖讀出來的。）
+("about" = the paper only plots these in figures, so we read them off the figures.)
 
-**白話結論**：論文的主要說法「TRACE 成功率最高、查詢最少、改得最自然」重現成功；有兩處數字對不上（bring-in 的 ΔNLL、push-out 的 GECE）。
-**可能原因**：repo 缺 `adam-mini` 套件（自己補裝，版本可能不同）；人數設定與 GECE 參數尚未和論文逐一核對。
+**Plain conclusion**: The paper's main claim ("TRACE has the highest success rate, the fewest queries, and the most natural edits") reproduces. Two sets of numbers do not match (bring-in ΔNLL, push-out GECE).
+**Possible causes**: the repo lacks the `adam-mini` package (we installed it ourselves, the version may differ). The user count setting and GECE parameters have not been checked against the paper one by one.
 
-## 四、RecSAE（arXiv 2411.06112）重現
+## 4. RecSAE (arXiv 2411.06112) reproduction
 
-### 它在做什麼
-在 SASRec 最後輸出的「使用者向量」上訓練一個稀疏自編碼器（SAE），把向量拆成上千個可以命名的「概念」。
-檢查重點：用 SAE 重建的向量去推薦，準確度掉多少。
+### What it does
+It trains a sparse autoencoder (SAE) on the "user vector" that SASRec outputs at the end. It splits the vector into thousands of "concepts" that can be named.
+Main check: recommend with the SAE-reconstructed vector, and see how much accuracy drops.
 
-### 和原論文比較（RecSAE 自己的資料 ML_1MTOPK）
+### Comparison with the original paper (RecSAE's own data, ML_1MTOPK)
 
-| | 我們重跑 | 原論文 / repo |
+| | Our rerun | Original paper / repo |
 |---|---|---|
-| 資料統計 | 6,032 / 3,125 / 574,197 | 一樣 ✓ |
-| SASRec NDCG@10 | 0.0884 | repo 註解 0.0882 ✓；論文表格 0.1049 |
-| 用 SAE 重建後 NDCG@10（論文設定 k=8） | 0.0768（保留 87%） | 0.0973（保留約 93%） |
-| 用 SAE 重建後 NDCG@10（repo 設定 k=32） | 0.0877（保留 99%） | — |
+| Data statistics | 6,032 / 3,125 / 574,197 | Same ✓ |
+| SASRec NDCG@10 | 0.0884 | repo comment 0.0882 ✓; paper table 0.1049 |
+| NDCG@10 after SAE reconstruction (paper setting k=8) | 0.0768 (87% kept) | 0.0973 (about 93% kept) |
+| NDCG@10 after SAE reconstruction (repo setting k=32) | 0.0877 (99% kept) | — |
 
-**白話結論**：程式和 repo 作者的數字一致，但和論文表格差一截（論文的 SASRec 本身就比較高）。論文設定與 repo 腳本設定也互相矛盾（k=8 vs k=32）。論文表格的數字是讀論文摘要得來，還需要對 PDF 原文確認。
-另外修了幾處舊版 numpy 的寫法（`np.object`、`np.int`、`np.float`），不影響結果。
-LLM 命名的部分（論文用 Llama-3-8B）還沒做。
+**Plain conclusion**: Our numbers match the repo author's, but fall short of the paper table (the paper's SASRec itself is higher). The paper setting and the repo script setting also contradict each other (k=8 vs k=32). The paper table numbers come from reading the paper abstract, so they still need to be checked against the PDF text.
+We also fixed a few old-numpy usages (`np.object`, `np.int`, `np.float`). This does not affect the results.
+The LLM naming part (the paper uses Llama-3-8B) is not done yet.
 
-## 五、用簡報的評估準則比較 ours vs TRACE vs RecSAE
+## 5. Comparing ours vs TRACE vs RecSAE with the slides' evaluation criteria
 
-同一個 SASRec（組員上傳的）、同一批 3,000 位使用者、同樣的評估程式。
+Same SASRec (the teammate's upload), same 3,000 users, same evaluation code.
 
-- TRACE → 被它改動的片子排最前面，再轉成我們電路裡的「注意力路徑」。
-- RecSAE → 依論文設定（k=8、1024 個概念）在最終使用者向量上訓練 SAE，保留 K 個概念。
+- TRACE → the movies it changes are ranked first, then converted into "attention paths" in our circuit.
+- RecSAE → train the SAE on the final user vector with the paper setting (k=8, 1024 concepts), and keep K concepts.
 
-### E1 Ranking：只留 K 個單位，前 10 名推薦還剩幾成一樣
+### E1 Ranking: keep only K units; how much of the top-10 recommendation stays the same
 
 | K | 4 | 8 | 16 | 32 | 64 | 128 |
 |---|---|---|---|---|---|---|
 | **ours** | 24.3 | 34.2 | **45.4** | **54.3** | **63.9** | **72.1** |
 | RecSAE | 34.5 | 40.4 | 45.8 | 51.5 | 56.5 | 60.8 |
-| RecSAE + 我們的排序法 | **38.8** | **42.2** | 45.3 | 49.3 | 53.7 | 58.2 |
+| RecSAE + our ranking method | **38.8** | **42.2** | 45.3 | 49.3 | 53.7 | 58.2 |
 | TRACE | 21.9 | 29.8 | 39.1 | 46.5 | 51.6 | 54.4 |
 
-白話：留很少單位時 RecSAE 比較好；K=16 打平；留多一點（≥32）我們明顯較好。TRACE 最差。
+In plain words: with very few units kept, RecSAE is better. At K=16 it is a tie. With more units (≥32), ours is clearly better. TRACE is the worst.
 
-### E2 Recovery：刪掉最重要的一部片，再放回 K=16 個單位，分數救回幾成
+### E2 Recovery: delete the most important movie, then put back K=16 units; how much of the score is recovered
 
-| | 救回比例 | 和 ours 的差距（95% 信賴區間） | 不靠「被刪那部片自己的路徑」 |
+| | Recovery ratio | Gap to ours (95% CI) | Without the deleted movie's own path |
 |---|---|---|---|
 | **ours** | **44.5** | — | **25.1** |
-| RecSAE + 我們的排序法 | 39.3 | −5.2（−8.0 ~ −2.5） | 不適用* |
-| RecSAE | 38.3 | −6.2（−9.2 ~ −3.4） | 不適用* |
-| TRACE | 32.6 | −11.9（−13.1 ~ −10.6） | 4.6 |
+| RecSAE + our ranking method | 39.3 | −5.2 (−8.0 ~ −2.5) | N/A* |
+| RecSAE | 38.3 | −6.2 (−9.2 ~ −3.4) | N/A* |
+| TRACE | 32.6 | −11.9 (−13.1 ~ −10.6) | 4.6 |
 
-\* RecSAE 的概念沒有位置，無法拆出「被刪那部片自己的路徑」。
+\* RecSAE concepts have no position, so we cannot separate "the deleted movie's own path".
 
-白話：**E2 我們贏 TRACE 和 RecSAE，而且差距在統計上顯著**。TRACE 只說得出「哪部片重要」，說不出影響是怎麼傳過去的，所以拿掉那部片自己的路徑後幾乎救不回來（4.6）。
+In plain words: **on E2 we beat TRACE and RecSAE, and the gaps are statistically significant**. TRACE can only say "which movie matters". It cannot say how the effect is passed along. So once we remove that movie's own path, it recovers almost nothing (4.6).
 
-**注意（2026-12-12 補查）**：TRACE 這一列幾乎等於「leave-one-out 影響力」（逐一拿掉每部片，看第一名掉多少）。E1 在 K=16 兩者都是 39.1，E2 兩者都是 32.6。原因是 TRACE 在我們的 SASRec 上每次只改 1 部片（平均改動數 1.0，成功率 100%），那部片通常就是 leave-one-out 排第一的片，其他位置又照 leave-one-out 排序。所以 TRACE 的分數大部分其實來自 leave-one-out，不是 TRACE 本身的搜尋。
+**Note (extra check on 2026-12-12)**: The TRACE row is almost the same as "leave-one-out influence" (remove each movie in turn and see how much the top-1 drops). At K=16, E1 is 39.1 for both, and E2 is 32.6 for both. The reason: on our SASRec, TRACE changes only 1 movie each time (average edit count 1.0, success rate 100%). That movie is usually the one ranked first by leave-one-out. The other positions are also ranked by leave-one-out. So most of TRACE's score actually comes from leave-one-out, not from TRACE's own search.
 
-### E3 Names：LLM 命名分數（2026-12-12 完成）
+### E3 Names: LLM naming score (done 2026-12-12)
 
-做法和我們的 E3 完全相同（`code/evals/naming.py` 的 stage 2–4 原封不動；Qwen2.5-VL-7B 同時當命名者和評審）。RecSAE 的單位是上面那個 SAE 的概念（1024 個），挑選規則也照我們的：在 E1 使用者的前 8 名（用 IG 排序）出現 ≥1% 的概念才算合格，188 個合格，隨機抽 60 個。
+The method is exactly the same as our E3 (`code/evals/naming.py` stages 2–4 are unchanged; Qwen2.5-VL-7B is both the namer and the judge). RecSAE's units are the concepts of the SAE above (1024 of them). The selection rule also follows ours: a concept is eligible if it appears in the top 8 (ranked by IG) of the E1 users in ≥1% of cases. 188 are eligible, and 60 are sampled at random.
 
-| E3 AUC（50 = 亂猜） | AUC [95% 信賴區間] | 名字打亂後 | AUC ≥ 70 的比例 |
+| E3 AUC (50 = random guess) | AUC [95% CI] | After shuffling names | Share with AUC ≥ 70 |
 |---|---|---|---|
-| **ours（我們機器重跑）** | **75.7** [71.0, 80.0] | 47.2 | 60% |
-| ours（組員上傳的結果） | 75.8 [71.2, 80.1] | 46.4 | 62% |
+| **ours (rerun on our machine)** | **75.7** [71.0, 80.0] | 47.2 | 60% |
+| ours (teammate's uploaded results) | 75.8 [71.2, 80.1] | 46.4 | 62% |
 | RecSAE | 69.5 [65.6, 73.5] | 49.2 | 47% |
-| neurons（組員上傳） | 69.9 | 51.5 | 48% |
-| SAE（組員上傳） | 68.6 | 50.4 | 45% |
-| PCA（組員上傳） | 60.1 | 50.0 | 22% |
+| neurons (teammate's upload) | 69.9 | 51.5 | 48% |
+| SAE (teammate's upload) | 68.6 | 50.4 | 45% |
+| PCA (teammate's upload) | 60.1 | 50.0 | 22% |
 
-- ours − RecSAE = **+6.2 [+0.3, +12.2]**（不成對 bootstrap，和 naming.py 同一個算法）：信賴區間剛好不含 0，**勉強顯著**。
-- RecSAE 和 neurons／SAE 沒有顯著差別（差距都在 ±1 分內，信賴區間約 ±7）。
-- 用組員的上下文檔在我們機器重跑 ours 得 75.7（組員 75.8），**E3 可以重現**。
-- 結果檔：`compare/out/naming_ml1m_s0_d0_rank1_*`（RecSAE）、`compare/out_e3_tc/`（ours 重跑）；程式 `compare/naming_recsae.py`。
+- ours − RecSAE = **+6.2 [+0.3, +12.2]** (unpaired bootstrap, the same algorithm as naming.py). The CI just excludes 0, so it is **barely significant**.
+- RecSAE vs neurons/SAE: no significant difference (gaps within ±1 point, CI about ±7).
+- Rerunning ours on our machine with the teammate's context file gives 75.7 (teammate 75.8), so **E3 reproduces**.
+- Result files: `compare/out/naming_ml1m_s0_d0_rank1_*` (RecSAE), `compare/out_e3_tc/` (ours rerun); code `compare/naming_recsae.py`.
 
-## 五之三、路徑式方法放進我們的評估：PGPR、PEARLM 的 E1/E2（2026-12-12）
+## 5-3. Path-based methods in our evaluation: PGPR, PEARLM E1/E2 (2026-12-12)
 
-**目的**：老師建議和「路徑式解釋」比較。PGPR、PEARLM 本身是另一個推薦模型，不能直接拆 SASRec 的內部，所以用和 TRACE 一樣的方式換算：先替每部看過的片打一個「重要性分數」，再轉成我們電路裡的注意力路徑（`rank.from_items`）。
+**Goal**: The professor suggested comparing with "path-based explanations". PGPR and PEARLM are themselves separate recommendation models, so we cannot open up SASRec's internals with them. We convert them the same way as TRACE: first give each watched movie an "importance score", then convert it into attention paths in our circuit (`rank.from_items`).
 
-**怎麼打分**：對 SASRec 推薦的第一名 t，列出知識圖譜裡所有「使用者 → 看過的片 i → 中間節點 → t」的三步路徑（和兩個模型訓練時用的路徑型態一樣）：
-- 共同實體：i 和 t 有同一個導演、演員、類型、作曲、編劇…（同一種關係）
-- 協同路徑：另一位使用者同時看過 i 和 t（只用 hopwise 訓練集的觀看紀錄）
+**How we score**: For SASRec's top-1 recommendation t, we list all three-step paths in the knowledge graph "user → watched movie i → middle node → t" (the same path shape used to train both models):
+- Shared entity: i and t have the same director, actor, genre, composer, writer… (the same relation)
+- Collaborative path: another user watched both i and t (using only the hopwise training-set watch records)
 
-每條路徑用該模型自己的分數評分，每部片取它最好的一條路徑：
-- PEARLM：語言模型給的 log P(關係 → 中間節點 → 關係 → t ｜ 使用者看過 i)。整條路徑補上 EOS 湊滿 9 個 token，token 類型和訓練時一樣。協同路徑先依模型機率留前 64 位使用者。
-- PGPR：策略網路在「已走到 i」之後，走到中間節點、再走到 t 的兩步機率相乘。用它自己的動作空間（會被 TransE 裁到 250 個動作，所以有些路徑走不到），關掉 dropout。每部片最多評前 16 個中間節點。
+Each path is scored by that model's own score. Each movie takes its best path:
+- PEARLM: the language model's log P(relation → middle node → relation → t ｜ user watched i). The full path is padded with EOS to 9 tokens, with the same token types as in training. For collaborative paths, we first keep the top 64 users by model probability.
+- PGPR: the policy network's two-step probabilities, multiplied: from "arrived at i" to the middle node, then to t. It uses its own action space (TransE prunes it to 250 actions, so some paths cannot be reached), with dropout off. Each movie scores at most its top 16 middle nodes.
 
-有路徑的片照分數排在最前面，其他片（不在知識圖譜，或找不到路徑）照 leave-one-out 排，和 TRACE 的規則相同。覆蓋率：PGPR 86%、PEARLM 88% 的歷史位置有路徑；第一名推薦有 94% 在知識圖譜裡。
+Movies that have a path are ranked first by score. The other movies (not in the knowledge graph, or no path found) are ranked by leave-one-out, the same rule as TRACE. Coverage: 86% of history positions have a path for PGPR, and 88% for PEARLM. 94% of top-1 recommendations are in the knowledge graph.
 
-**E1（同一批 3,000 人）：只留 K 個單位，前 10 名還剩幾成一樣**
+**E1 (same 3,000 users): keep only K units; how much of the top-10 stays the same**
 
 | K | 4 | 8 | 16 | 32 | 64 | 128 |
 |---|---|---|---|---|---|---|
 | **ours** | **24.3** | **34.2** | **45.4** | **54.3** | **63.9** | **72.1** |
-| leave-one-out（≈ TRACE） | 21.9 | 30.0 | 39.1 | 46.4 | 51.5 | 54.3 |
+| leave-one-out (≈ TRACE) | 21.9 | 30.0 | 39.1 | 46.4 | 51.5 | 54.3 |
 | PEARLM | 18.8 | 22.5 | 28.3 | 35.8 | 43.8 | 50.4 |
 | PGPR | 16.5 | 18.5 | 21.5 | 27.0 | 35.8 | 46.3 |
-| 隨機排片（下限） | 15.7 | 16.6 | 18.6 | 22.6 | 29.7 | 40.2 |
+| random movie ranking (lower bound) | 15.7 | 16.6 | 18.6 | 22.6 | 29.7 | 40.2 |
 
-**E2：刪掉最重要的一部片，再放回 K 個單位，分數救回幾成**
+**E2: delete the most important movie, then put back K units; how much of the score is recovered**
 
-| | K=16 救回 [95% CI] | ours − 它 | 不靠被刪那部片自己的路徑 | K=32 救回 |
+| | K=16 recovery [95% CI] | ours − it | Without the deleted movie's own path | K=32 recovery |
 |---|---|---|---|---|
 | **ours** | **44.5** [43.1, 46.0] | — | **25.1** | **48.1** |
-| leave-one-out（≈ TRACE） | 32.6 [31.1, 34.2] | +11.9 [+10.6, +13.1] | 4.5 | 35.8 |
+| leave-one-out (≈ TRACE) | 32.6 [31.1, 34.2] | +11.9 [+10.6, +13.1] | 4.5 | 35.8 |
 | PEARLM | 14.7 [13.2, 16.0] | +29.8 [+28.3, +31.4] | −0.4 | 19.3 |
 | PGPR | 7.2 [6.1, 8.3] | +37.3 [+35.8, +38.9] | 0.2 | 11.6 |
-| 隨機排片（下限） | 2.7 | +41.8 | 0.5 | 5.2 |
+| random movie ranking (lower bound) | 2.7 | +41.8 | 0.5 | 5.2 |
 
-被刪掉的那部片（SASRec 裡影響最大的那部），排進該方法前 3 名的比例：leave-one-out 80%、PEARLM 30%、PGPR 15%、隨機 5.5%。
+Share of cases where the deleted movie (the most influential one in SASRec) lands in the method's top 3: leave-one-out 80%, PEARLM 30%, PGPR 15%, random 5.5%.
 
-**白話結論**：
-- 兩個路徑方法都比隨機好，PEARLM 又比 PGPR 好，但都**明顯輸 ours，也輸 leave-one-out**。差距在統計上非常顯著。
-- 原因：知識圖譜路徑說的是「這兩部片在語意上有關」（同導演、同類型、同一群人看），不是「SASRec 實際上靠哪部片做出這個推薦」。它們是另一個模型的事後說法，對 SASRec 的內部計算**不忠實**。這正好支持我們方法的賣點：直接從模型內部找出真正的影響路徑。
-- 限制：路徑方法本來不是設計來解釋別的模型。這裡的換算是我們定的（用它們自己的分數，替通往 SASRec 第一名的路徑排序），可以在簡報上寫清楚。
-- 程式：`compare/export_targets.py`（匯出使用者與第一名）→ `baselines/hopwise/repro/path_scores.py`（hopwise 環境打分）→ `compare/eval_paths.py`（E1/E2）；結果 `compare/out/paths_ml1m.json`，log 在 `compare/logs/paths_ml1m.log`。ours 和 leave-one-out 的數字與 `baselines_ml1m.json` 完全相同，確認是同一個模型、同一批使用者、同一套評估。
+**Plain conclusion**:
+- Both path methods beat random, and PEARLM beats PGPR. But both **clearly lose to ours, and also to leave-one-out**. The gaps are highly significant.
+- Reason: knowledge-graph paths say "these two movies are related in meaning" (same director, same genre, watched by the same group of people). They do not say "which movie SASRec actually relied on for this recommendation". They are after-the-fact stories from a different model. They are **not faithful** to SASRec's internal computation. This supports our method's selling point: find the real influence paths directly from inside the model.
+- Limitation: path methods were not designed to explain another model. The conversion here is our own choice (using their own scores to rank the paths to SASRec's top-1). We can state this clearly in the slides.
+- Code: `compare/export_targets.py` (export users and top-1) → `baselines/hopwise/repro/path_scores.py` (scoring in the hopwise environment) → `compare/eval_paths.py` (E1/E2). Results: `compare/out/paths_ml1m.json`; log: `compare/logs/paths_ml1m.log`. The numbers for ours and leave-one-out are exactly the same as in `baselines_ml1m.json`. This confirms the same model, the same users, and the same evaluation.
 
-## 五之二、路徑式 baseline：PGPR、PEARLM（hopwise 重現）
+## 5-2. Path-based baselines: PGPR, PEARLM (hopwise reproduction)
 
-**它們在做什麼**：在知識圖譜（使用者—電影—導演/演員/類型…）上找一條「使用者 → 看過的片 → 共同實體 → 推薦的片」的路徑，路徑本身就是解釋。PGPR 用強化學習走路徑；PEARLM 用小型語言模型（distilgpt2）直接「生成」路徑。
+**What they do**: On a knowledge graph (user—movie—director/actor/genre…), they find a path "user → watched movie → shared entity → recommended movie". The path itself is the explanation. PGPR walks paths with reinforcement learning. PEARLM uses a small language model (distilgpt2) to "generate" paths directly.
 
-**設定**：hopwise（CIKM '25 tutorial 框架，MIT）提供的 ML-1M Small 知識圖譜（6040 使用者、2977 部片、93 萬筆互動；論文 2984 部片、93.2 萬筆）。每位使用者依時間切 60/20/20，對全部電影排序取前 10 名。PGPR 先訓練 TransE 當圖嵌入，再訓練 50 epoch（第 18 個 epoch 提前停止）；PEARLM 用原作者 repo 的設定訓練 3 epoch（hopwise 預設的 300 epoch 估計要跑 21 小時）。
+**Setup**: hopwise (the CIKM '25 tutorial framework, MIT) provides the ML-1M Small knowledge graph (6040 users, 2977 movies, 930K interactions; the paper has 2984 movies, 932K interactions). Each user's history is split 60/20/20 by time, and all movies are ranked to take the top 10. PGPR first trains TransE as the graph embedding, then trains 50 epochs (early stop at epoch 18). PEARLM trains 3 epochs with the original author's repo settings (hopwise's default of 300 epochs is estimated at 21 hours).
 
-**NDCG 的算法不同**：原作者 repo（pathlm/evaluation/utility_metrics.py）的 NDCG 分母只用「推薦清單中命中的片」計算，命中幾部就假設它們排在最前面，所以數字會偏高。hopwise 用一般的寫法，分母用測試集裡所有該命中的片。兩種都算出來如下（MRR／Precision／Recall 兩邊公式相同）：
+**NDCG is computed differently**: In the original author's repo (pathlm/evaluation/utility_metrics.py), the NDCG denominator uses only "the hit movies in the recommendation list". It assumes the hits are ranked first, so the numbers come out high. hopwise uses the standard formula, with all the movies that should be hit in the test set in the denominator. We computed both, shown below (MRR / Precision / Recall use the same formula on both sides):
 
-| ML-1M 測試集 top-10 | NDCG（一般算法） | NDCG（原作者算法） | MRR | Precision | Recall |
+| ML-1M test set top-10 | NDCG (standard) | NDCG (original author's) | MRR | Precision | Recall |
 |---|---|---|---|---|---|
-| PGPR 我們跑的 | 0.061 | 0.187 | 0.140 | 0.054 | 0.028 |
-| PGPR 論文 Table 4 | — | 0.28 | 0.21 | 0.08 | 0.03 |
-| PEARLM 我們跑的 | 0.051 | 0.174 | 0.143 | 0.038 | 0.020 |
-| PEARLM 補強版（生成設定改成原作者的 30 路徑／30 beam，最佳為第 1 epoch） | 0.075 | 0.224 | 0.182 | 0.058 | 0.034 |
-| PEARLM 論文 Table 4 | — | 0.44 | 0.31 | 0.13 | 0.08 |
-| （參考）TransE 我們跑的 | 0.113 | — | 0.225 | 0.101 | 0.056 |
+| PGPR, our run | 0.061 | 0.187 | 0.140 | 0.054 | 0.028 |
+| PGPR paper Table 4 | — | 0.28 | 0.21 | 0.08 | 0.03 |
+| PEARLM, our run | 0.051 | 0.174 | 0.143 | 0.038 | 0.020 |
+| PEARLM improved version (generation settings changed to the original author's 30 paths / 30 beams, best at epoch 1) | 0.075 | 0.224 | 0.182 | 0.058 | 0.034 |
+| PEARLM paper Table 4 | — | 0.44 | 0.31 | 0.13 | 0.08 |
+| (reference) TransE, our run | 0.113 | — | 0.225 | 0.101 | 0.056 |
 
-**白話結論**：
-- PGPR：換成同一個 NDCG 算法後差距縮小很多。Recall 和論文一樣，其他指標約為論文的 2/3。差距可能來自 hopwise 的實作和原作者不同，以及資料集稍有差異。
-- PEARLM 補強版（`repro/pearlm_long.yaml`）：生成設定改成原作者 repo 的值（每位使用者 30 條路徑、beam 30、分 5 組、多樣性懲罰 0.3），訓練上限 20 epoch，驗證分數連續 3 次沒進步就停。驗證 NDCG 各 epoch 依序為 0.094、0.072、0.063、0.048、0.042：第 1 個 epoch 最好，之後訓練 loss 一直降、驗證分數一直掉，是過擬合。所以第一次偏低主要是生成設定的問題，不是訓練太短。測試集結果：原作者算法 NDCG 0.224，MRR 0.182，已經超過 PGPR，但仍約為論文的一半。
-- PEARLM（第一版，3 epoch、hopwise 預設生成設定）：沒有重現論文的數字，所有指標都明顯偏低，甚至比 PGPR 差。可能的原因有三個，都還沒驗證：只訓練 3 個 epoch（loss 還在下降）；hopwise 預設每位使用者只生成 10 條路徑、beam 20（原作者設定 beam 30）；每位使用者抽 250 條訓練路徑的抽樣方式不同。
-- 這三個 KG 方法的準確度都比純協同過濾的 TransE 低，這也符合論文的觀察：PGPR 在論文中也只和 CKE、KGAT 差不多。
-- 結果檔：`baselines/hopwise/repro/logs/{pgpr,pearlm,reeval_pgpr,reeval_pearlm}.log`；重算兩種 NDCG 的腳本是 `baselines/hopwise/repro/eval_both_ndcg.py`。
+**Plain conclusion**:
+- PGPR: with the same NDCG formula, the gap shrinks a lot. Recall matches the paper. The other metrics are about 2/3 of the paper's. The gap may come from hopwise's implementation differing from the original author's, and from slight dataset differences.
+- PEARLM improved version (`repro/pearlm_long.yaml`): the generation settings are changed to the original author's repo values (30 paths per user, beam 30, 5 groups, diversity penalty 0.3). Training is capped at 20 epochs, and stops when the validation score does not improve 3 times in a row. Validation NDCG by epoch is 0.094, 0.072, 0.063, 0.048, 0.042. The first epoch is best. After that, the training loss keeps dropping while the validation score keeps falling. This is overfitting. So the low first result was mainly a generation-setting problem, not too little training. Test result: original author's formula NDCG 0.224, MRR 0.182. This already beats PGPR, but is still about half of the paper.
+- PEARLM (first version, 3 epochs, hopwise default generation settings): it did not reproduce the paper's numbers. All metrics are clearly low, even worse than PGPR. There are three possible causes, none verified yet: only 3 epochs of training (loss was still dropping); hopwise by default generates only 10 paths per user with beam 20 (the original author uses beam 30); and the way of sampling 250 training paths per user is different.
+- All three KG methods have lower accuracy than the pure collaborative-filtering TransE. This also fits the paper's observation: in the paper, PGPR is only about as good as CKE and KGAT.
+- Result files: `baselines/hopwise/repro/logs/{pgpr,pearlm,reeval_pgpr,reeval_pearlm}.log`; the script that recomputes both NDCGs is `baselines/hopwise/repro/eval_both_ndcg.py`.
 
-## 五之四、在 RecSAE 自己的基準上比較 ours vs RecSAE（2026-12-12）
+## 5-4. Comparing ours vs RecSAE on RecSAE's own benchmark (2026-12-12)
 
-**做法**：
-- 用 RecSAE 的資料（ML_1MTOPK）、作者訓練好的 SASRec，以及作者訓練好的 SAE（論文設定 k=8／1024 個概念，和 repo 腳本設定 k=32／2048 個概念）。
-- 評估照 ReChorus：2,874 筆 test（來自 226 位使用者），每筆的歷史是之前的 20 部片，對全部片排序，遮掉使用者看過的片。
-- 把作者的 SASRec 權重轉進我們的模型類別，差別只有 post-LN、ReLU、沒有輸出投影、位置由最新一筆往回數。
-- **驗證轉換**：我們算出的 NDCG@10 和 ReChorus 的記錄**完全一樣**：SASRec 0.0884；k=8 重建 0.0768；k=32 重建 0.0877。
-- 我們的字典照原本設定（512 個特徵、topk 16）。訓練資料是每位使用者最多 50 筆 train 歷史，只取最後位置的 MLP（這個模型只有最後位置是使用者向量）。
-- 信賴區間以「使用者」為單位重抽樣，同一個人的案例一起抽。
-- 程式：`compare/recsae_bench/`（`verify.py`、`bench.py`、`e3.py`）；結果在 `out/bench.json`、`out_e3/`。
+**Method**:
+- We use RecSAE's data (ML_1MTOPK), the author's trained SASRec, and the author's trained SAEs (paper setting k=8 / 1024 concepts, and repo script setting k=32 / 2048 concepts).
+- Evaluation follows ReChorus: 2,874 test cases (from 226 users). Each case's history is the previous 20 movies. We rank all movies and mask the movies the user has already watched.
+- We convert the author's SASRec weights into our model class. The only differences are post-LN, ReLU, no output projection, and positions counted back from the latest one.
+- **Checking the conversion**: Our NDCG@10 is **exactly the same** as ReChorus's log: SASRec 0.0884; k=8 reconstruction 0.0768; k=32 reconstruction 0.0877.
+- Our dictionary uses the original settings (512 features, topk 16). Training data is up to 50 train-history entries per user, using only the MLP at the last position (in this model only the last position is the user vector).
+- CIs resample by "user", and the cases of one person are drawn together.
+- Code: `compare/recsae_bench/` (`verify.py`, `bench.py`, `e3.py`); results in `out/bench.json`, `out_e3/`.
 
-**RecSAE 論文自己的指標：只保留 K 個單位（其餘設成平均），test NDCG@10 還有多少**（原模型 0.0884）
+**RecSAE paper's own metric: keep only K units (set the rest to the mean); how much test NDCG@10 remains** (original model 0.0884)
 
-| K | 4 | 8 | 16 | 32 | 64 | 128 | 全部保留 |
+| K | 4 | 8 | 16 | 32 | 64 | 128 | Keep all |
 |---|---|---|---|---|---|---|---|
 | **ours** | 0.0617 | 0.0665 | 0.0757 | 0.0865 | 0.0880 | 0.0875 | 0.0876 |
-| RecSAE k=8（論文設定） | 0.0653 | 0.0682 | 0.0752 | 0.0776 | 0.0791 | 0.0785 | 0.0768 |
-| RecSAE k=32（repo 設定） | 0.0577 | 0.0723 | 0.0825 | 0.0893 | 0.0882 | 0.0873 | 0.0877 |
+| RecSAE k=8 (paper setting) | 0.0653 | 0.0682 | 0.0752 | 0.0776 | 0.0791 | 0.0785 | 0.0768 |
+| RecSAE k=32 (repo setting) | 0.0577 | 0.0723 | 0.0825 | 0.0893 | 0.0882 | 0.0873 | 0.0877 |
 
-- ours − RecSAE k=8（×100）：K=32／64／128 為 +0.89 [+0.20, +1.64]、+0.90 [+0.39, +1.44]、+0.90 [+0.32, +1.45]，**顯著較好**；K≤16 沒有顯著差別。
-- ours − RecSAE k=32：K=16 為 −0.68 [−1.13, −0.17]，**顯著較差**；其他 K 都沒有顯著差別。
+- ours − RecSAE k=8 (×100): at K=32/64/128 it is +0.89 [+0.20, +1.64], +0.90 [+0.39, +1.44], +0.90 [+0.32, +1.45], **significantly better**. At K≤16 there is no significant difference.
+- ours − RecSAE k=32: at K=16 it is −0.68 [−1.13, −0.17], **significantly worse**. At all other K there is no significant difference.
 
-**E1：前 10 名推薦還剩幾成一樣**
+**E1: how much of the top-10 recommendation stays the same**
 
 | K | 4 | 8 | 16 | 32 | 64 | 128 |
 |---|---|---|---|---|---|---|
@@ -245,32 +245,32 @@ LLM 命名的部分（論文用 Llama-3-8B）還沒做。
 | RecSAE k=8 | 38.5 | 43.0 | 51.3 | 55.5 | 58.5 | 60.9 |
 | RecSAE k=32 | 34.3 | 47.2 | **66.5** | **81.7** | 89.5 | 90.1 |
 
-（E1 沒有算信賴區間。）
+(No CI is computed for E1.)
 
-**E3：LLM 命名分數**（每個上下文都用截斷後的歷史重新跑一次模型；命名用的使用者和評分用的 226 位 test 使用者不重疊）
+**E3: LLM naming score** (each context reruns the model with the truncated history; the users used for naming do not overlap with the 226 test users used for scoring)
 
-| | 評了幾個 | AUC [95% CI] | 名字打亂後 | AUC ≥ 70 的比例 | ours − 它 |
+| | Number scored | AUC [95% CI] | After shuffling names | Share with AUC ≥ 70 | ours − it |
 |---|---|---|---|---|---|
 | **ours** | 23 | **82.4** [78.4, 86.6] | 47.9 | 87% | — |
 | RecSAE k=32 | 60 | 74.5 [70.4, 78.7] | 48.9 | 62% | **+7.9** [+2.3, +13.9] |
 | RecSAE k=8 | 60 | 71.0 [68.2, 74.4] | 48.0 | 47% | **+11.4** [+6.2, +16.4] |
 
-注意：ours 只有 23 個特徵符合「在 ≥1% 案例的前 8 名」，所以全部都評了。RecSAE 是從 152 個（k=8）和 62 個（k=32）中隨機抽 60 個。ours 評到的都是最常用的特徵，對 ours 可能稍微有利。
+Note: only 23 of our features meet "in the top 8 in ≥1% of cases", so all of them were scored. For RecSAE, 60 were sampled at random from 152 (k=8) and 62 (k=32). What we scored for ours are the most-used features, which may slightly favor ours.
 
-**E2 在這個模型上不適用（照實記錄）**：
-- 照原規則（最後 12 部片中，刪掉影響最大的一部），83% 的案例刪到的是**最後一部片**，也就是發出查詢的那個位置本身。
-- 它自己的嵌入直接走殘差連線，我們的電路沒有替這條路設單位，所以全部單位放回也救不回來（−80%）。ours 是 −63%，RecSAE k=32 是 +59%（它在最終向量上還原，包含這條路）。**這是我們方法的真實限制**：模型只靠最後一個位置訓練時，最新那部片的直接路徑不在電路裡。
-- 改成「不刪最後一部」後，全部放回可以 100% 還原。但這個模型只有 1 層、1 個頭、20 個位置（共 20 條邊）：K=32 時只看片的方法就能把邊全部放回，K=16 也已經放回 80%。這個測試在這麼小的模型上沒有鑑別力，所以不拿來當主要結論。數字在 `out/bench.json`。
+**E2 does not apply on this model (recorded as is)**:
+- Under the original rule (among the last 12 movies, delete the most influential one), in 83% of cases the deleted movie is the **last movie**. That is the position that issues the query.
+- Its own embedding goes straight through the residual connection. Our circuit has no unit for this route, so even putting back all units cannot recover it (−80%). Ours is −63%, and RecSAE k=32 is +59% (it restores at the final vector, which includes this route). **This is a real limitation of our method**: when the model is trained only on the last position, the latest movie's direct path is not in the circuit.
+- If we change the rule to "do not delete the last movie", putting back everything recovers 100%. But this model has only 1 layer, 1 head, and 20 positions (20 edges in total). At K=32, a method that looks only at movies can put back all the edges, and at K=16 it already puts back 80%. On a model this small, the test cannot tell methods apart, so we do not use it as a main conclusion. The numbers are in `out/bench.json`.
 
-**白話結論**：
-- 在 RecSAE 自己的資料、模型和 SAE 上，**命名品質（E3）我們明顯贏**，對兩種設定都顯著。
-- 保留 K 個單位後的推薦準確度（論文的指標）和 E1：**贏論文設定（k=8）**；**和 repo 設定（k=32）大致打平**，K=16 左右 k=32 略好。
-- 弱點：這個模型的推薦主要靠最新那部片，而我們的電路沒有那條直接路徑，所以 E2 不適用。可以列為未來改進：把「最後一個位置自己的殘差」也當成一個單位。
+**Plain conclusion**:
+- On RecSAE's own data, model, and SAE, **we clearly win on naming quality (E3)**, significantly under both settings.
+- On recommendation accuracy after keeping K units (the paper's metric) and on E1: we **beat the paper setting (k=8)**. We are **roughly tied with the repo setting (k=32)**, where k=32 is slightly better around K=16.
+- Weakness: this model's recommendation relies mainly on the latest movie, and our circuit has no direct path for it, so E2 does not apply. This can be listed as future work: treat "the last position's own residual" as a unit too.
 
-## 六、檔案位置
-- 我們的程式：`final_project/code/`（自己訓練的結果備份在 `local_run/`，組員模型的重跑在 `repro_teammate/`）
-- TRACE：`baselines/TRACE/`，總表 `repro/trace_sasrec_ml1m_table.txt`
-- RecSAE：`baselines/RecSAE/`，紀錄在 `repro_logs/`
-- 三方比較：`compare/eval_baselines.py`，結果 `compare/out/baselines_ml1m.json`
-- 路徑方法 E1/E2：`compare/eval_paths.py`，結果 `compare/out/paths_ml1m.json`
-- RecSAE E3：`compare/naming_recsae.py`，結果 `compare/out/naming_ml1m_s0_d0_rank1_Qwen2.5-VL-7B-Instruct_Qwen2.5-VL-7B-Instruct.json`
+## 6. File locations
+- Our code: `final_project/code/` (results of our own training are backed up in `local_run/`, reruns of the teammate's model in `repro_teammate/`)
+- TRACE: `baselines/TRACE/`, summary table `repro/trace_sasrec_ml1m_table.txt`
+- RecSAE: `baselines/RecSAE/`, logs in `repro_logs/`
+- Three-way comparison: `compare/eval_baselines.py`, results `compare/out/baselines_ml1m.json`
+- Path-method E1/E2: `compare/eval_paths.py`, results `compare/out/paths_ml1m.json`
+- RecSAE E3: `compare/naming_recsae.py`, results `compare/out/naming_ml1m_s0_d0_rank1_Qwen2.5-VL-7B-Instruct_Qwen2.5-VL-7B-Instruct.json`

@@ -54,18 +54,7 @@ Experiments, findings and the 3-seed re-run are in [compare/README.md](../compar
 
 ## Slides
 
-`slides/Big_Data_Final_Project_v2.pptx` is the December progress deck (older numbers, see the README for the current ones), with result pages 8–14:
-
-- 8: reproduction checks
-- 9: ours vs TRACE vs RecSAE
-- 10: path methods
-- 11: names
-- 12: RecSAE's benchmark
-- 13: limitation
-- 14: takeaways and next steps
-
-Each of these pages has English speaker notes. Slide 7 still shows the progress-update numbers. The deck has
-20 pages without references; the limit is 15.
+The final talk slides are in `slides/` as PDF. The Dec 2 progress deck used numbers from an older model; the README has the current ones.
 
 ## Sanity checks
 

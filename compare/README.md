@@ -2,7 +2,9 @@
 
 This folder holds the scripts that compare RecCircuit with prior explanation methods under the deck's three tests: E1 ranking, E2 recovery and E3 names. It also holds the scripts that check our runs of those methods against their papers, and the results and logs of every run.
 
-Results are written up in Chinese in `docs/experiment_summary.md` (the numbers) and `docs/experiment_walkthrough.md` (the method and the findings).
+Results are written up in `docs/experiment_summary.md` (the numbers) and `docs/experiment_walkthrough.md` (the method and the findings).
+
+Baseline comparisons need hopwise: `pip install hopwise`.
 
 ## Layout
 

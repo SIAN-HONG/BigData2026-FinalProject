@@ -7,3 +7,4 @@ out/retrain.sh
 compare/out/
 compare/recsae_bench/out*/
 *.pyc
+compare/results/logs/
