@@ -1,13 +1,13 @@
 <p align="center">
   <h1 align="center">RecCircuit: From Movies to Concepts to Recommendations</h1>
   <p align="center">
-    <strong>黃献竤</strong> (414551002, Method) ·
-    <strong>Huynh Nguyen Van Khanh</strong> (314561007, Presentation) ·
-    <strong>司徒立中</strong> (315551056, Evaluation) ·
-    <strong>蕭佳蘋</strong> (315551078, Slides) ·
-    <strong>Chris Domingo</strong> (315540018, Baselines)
+    <strong>黃献竤</strong> (414551002)<sup>*</sup> ·
+    <strong>Huynh Nguyen Van Khanh</strong> (314561007)<sup>*</sup> ·
+    <strong>司徒立中</strong> (315551056)<sup>*</sup> ·
+    <strong>蕭佳蘋</strong> (315551078)<sup>*</sup> ·
+    <strong>Chris Domingo</strong> (315540018)<sup>*</sup>
     <br>
-    NYCU Big Data Analytics, Fall 2026, Group 4
+    NYCU Big Data Analytics, Fall 2026, Group 4 · <sup>*</sup>Equal contribution
   </p>
   <p align="center">
     <a href="https://sian-hong.github.io/BigData2026-FinalProject/"><img src="https://img.shields.io/badge/Project-Page-2ea44f?logo=googlechrome&logoColor=white" alt="Project Page"></a>
