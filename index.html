@@ -4,92 +4,145 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RecCircuit: From Movies to Concepts to Recommendations</title>
-<meta name="description" content="Open a recommender, follow the reason for one user from movies to concepts to the recommendation, and test whether that reason is real.">
+<meta name="description" content="We trace why a recommender puts one movie first, from the movies a user watched to concepts inside the model, and test the trace on the model.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav><a href="#hero">RecCircuit</a><a href="#question">Question</a><a href="#demo">Demo</a><a href="#how">How</a><a href="#true">Is it true?</a><a href="#map">Map</a><a href="#limits">Limits</a></nav>
+<header>
+  <h1>RecCircuit: From Movies to Concepts to Recommendations</h1>
+  <p class="authors"><span lang="zh-Hant">黃献竤</span>, <span>Huynh Nguyen Van Khanh</span>, <span lang="zh-Hant">司徒立中</span>, <span lang="zh-Hant">蕭佳蘋</span>, <span>Chris Domingo</span></p>
+  <p class="affil">National Yang Ming Chiao Tung University<br>Group 4, Big Data Analytics, Fall 2026</p>
+  <p class="links"><a href="https://github.com/SIAN-HONG/BigData2026-FinalProject">Code</a> <a href="#demo">Demo</a></p>
+</header>
 
-<section id="hero">
-  <div class="chain"><span class="chip m">Movies</span><span class="arrow">&rarr;</span><span class="chip c">Concepts</span><span class="arrow">&rarr;</span><span class="chip r">Recommendation</span></div>
-  <h1>RecCircuit</h1>
-  <h2 class="nou" style="font-weight:500;font-size:clamp(20px,3vw,28px);margin-bottom:6px">From Movies to Concepts to Recommendations</h2>
-  <p class="hl">We open a small recommender, follow its reason for one user, and test whether that reason is real.</p>
-  <div class="btns"><a class="btn main" href="https://github.com/SIAN-HONG/BigData2026-FinalProject">Code</a><a class="btn" href="#demo">Demo</a></div>
-  <p class="names">Group 4 &middot; 黃献竤 &middot; Huynh Nguyen Van Khanh &middot; 司徒立中 &middot; 蕭佳蘋 &middot; Chris Domingo</p>
-  <p class="names">NYCU Big Data Analytics, Fall 2026</p>
-  <video autoplay muted loop playsinline controls preload="metadata" poster="assets/teaser.jpg" aria-label="Animated example: why The Terminator, then the map of all methods"><source src="assets/teaser.mp4" type="video/mp4"></video>
-</section>
+<main>
+<figure>
+  <video id="teaser" muted loop playsinline controls preload="metadata" poster="assets/teaser.jpg" aria-label="Animation: the movies, concepts and links behind The Terminator for one user"><source src="assets/teaser.mp4" type="video/mp4"></video>
+  <figcaption><b>Figure 1.</b> Why the model recommends <i>The Terminator</i> to user 2516 of MovieLens-1M. Without <i>Aliens</i>, the score goes from 12.04 to 11.95. With the Romance concept turned up to 3&times; its usual peak, <i>Starman</i> comes first.</figcaption>
+</figure>
 
-<section id="question">
-  <h2>The question</h2>
-  <p class="sub">A recommender reads what you watched and predicts the next item, like a language model reads words. It gives a score, not a reason.</p>
-  <div class="q">
-    <div class="card"><span class="c-m">Aliens &middot; Mad Max 2 &middot; E.T. &hellip;</span></div>
-    <div class="arrow">&rarr;</div>
-    <div class="card c-r">The Terminator</div>
-  </div>
-  <p class="big">Why?</p>
-  <p class="sub">Without the real reason we cannot fix a bad recommendation, or trust a good one.</p>
+<section class="text">
+  <h2>Abstract</h2>
+  <p>A recommender gives a score, not a reason. We open SASRec, a 2-layer transformer, and trace one user's top pick from the movies watched, to concepts inside the model, to the recommendation. Then we test the trace on the model itself, on 4 datasets with 3 seeds each. Our concepts repair the most score on average (41%), but the lead over a standard sparse autoencoder (39%) is not significant.</p>
 </section>
 
 <section id="demo">
-  <h2>Demo: follow one user's reason</h2>
-  <p class="sub"><b>Left:</b> movies this user watched. <b>Middle:</b> concepts, switches inside the model named after the genre they mostly fire for. <b>Right:</b> the top pick.<br>Pick a user, then click a concept. Thicker link = stronger. Red = pushes the other way.</p>
+  <h2>Demo</h2>
+  <p class="guide"><span>Pick a user, then click a concept: a switch inside the model, named after the category it mostly fires for.</span>
+  <span>Each line from a movie shows how much that concept drops when only that movie is removed and the model runs again. Thicker = drops more. Red = the concept gets stronger instead.</span></p>
   <div class="pick" id="pick" role="group" aria-label="Pick a user"></div>
   <div class="card stage">
     <div id="svgbox"></div>
-    <div id="tip"><span>Click a concept.</span></div>
+    <div id="tip" aria-live="polite"></div>
   </div>
   <div class="steer" id="steer"></div>
   <p class="cap" id="cap"></p>
 </section>
 
-<section id="how">
-  <h2>How it works</h2>
-  <p class="sub">Three steps, one model: SASRec, a 2-layer transformer.</p>
-  <div class="grid">
-    <div class="card step"><b class="c-m">1 Movies</b>Try every combination of the last 12 movies and share the credit fairly (Shapley values).</div>
-    <div class="card step"><b class="c-c">2 Concepts</b>A small network (a transcoder) copies a layer with 512 switches, 16 on at a time. Each switch is a concept. Rank them by how hard they push the score.</div>
-    <div class="card step"><b class="c-r">3 Recommendation</b>Connect them: remove a movie and see which concepts get weaker. Now read the whole reason.</div>
+<section>
+  <div class="text"><h2>Method</h2></div>
+  <figure>
+    <div class="panels">
+<svg viewBox="0 0 300 250" role="img" aria-label="Rows of 12 movies with some kept and some dropped, then one credit bar per movie">
+<text x="150" y="18" text-anchor="middle" font-size="15" fill="#253439" font-weight="600">(a) Which movies?</text>
+<text x="150" y="36" text-anchor="middle" font-size="12.5" fill="#56636A">keep some of the last 12, drop the rest</text>
+<path d="M30 44h20v16h-20zM50 44h20v16h-20zM70 44h20v16h-20zM90 44h20v16h-20zM110 44h20v16h-20zM130 44h20v16h-20zM150 44h20v16h-20zM170 44h20v16h-20zM190 44h20v16h-20zM210 44h20v16h-20zM230 44h20v16h-20zM250 44h20v16h-20zM150 64h20v16h-20zM170 64h20v16h-20zM250 64h20v16h-20zM30 84h20v16h-20zM50 84h20v16h-20zM70 84h20v16h-20zM90 84h20v16h-20zM110 84h20v16h-20zM130 84h20v16h-20zM150 84h20v16h-20zM210 84h20v16h-20zM250 84h20v16h-20zM50 104h20v16h-20zM70 104h20v16h-20zM110 104h20v16h-20zM130 104h20v16h-20zM190 104h20v16h-20zM230 104h20v16h-20z" fill="#E3CDAF" stroke="#B58750"/>
+<path d="M30 64h20v16h-20zM50 64h20v16h-20zM70 64h20v16h-20zM90 64h20v16h-20zM110 64h20v16h-20zM130 64h20v16h-20zM190 64h20v16h-20zM210 64h20v16h-20zM230 64h20v16h-20zM170 84h20v16h-20zM190 84h20v16h-20zM230 84h20v16h-20zM30 104h20v16h-20zM90 104h20v16h-20zM150 104h20v16h-20zM170 104h20v16h-20zM210 104h20v16h-20zM250 104h20v16h-20z" fill="#fff" stroke="#D8CBB8"/>
+<text x="150" y="138" text-anchor="middle" font-size="12.5" fill="#253439">&#8942;&#160;&#160;all 4,096 combinations</text>
+<path d="M33 208v-1.3h14V208zM53 208v3.5h14V208zM73 208v2.9h14V208zM93 208v11.6h14V208zM113 208v-7.4h14V208zM133 208v-37.8h14V208zM153 208v-29.7h14V208zM173 208v-52.0h14V208zM193 208v-40.1h14V208zM213 208v-53.3h14V208zM233 208v-21.6h14V208zM253 208v-14.6h14V208z" fill="#B58750"/>
+<path d="M30 208h240" stroke="#555"/>
+<text x="150" y="242" text-anchor="middle" font-size="12.5" fill="#56636A">credit of each movie (Shapley value)</text>
+</svg>
+<svg viewBox="0 0 300 250" role="img" aria-label="A model layer copied by a transcoder, drawn as a grid of 512 switches with 16 on">
+<text x="150" y="18" text-anchor="middle" font-size="15" fill="#253439" font-weight="600">(b) Which concepts?</text>
+<rect x="85" y="32" width="130" height="30" rx="5" fill="#DCE6F0" stroke="#6A8BAF"/>
+<text x="150" y="52" text-anchor="middle" font-size="13" fill="#253439">one model layer</text>
+<path d="M150 62v26" stroke="#444" stroke-width="1.5"/><path d="M145.5 86h9l-4.5 8z" fill="#444"/>
+<text x="160" y="82" text-anchor="start" font-size="12.5" fill="#56636A">copied by a transcoder</text>
+<path d="M38 98v112M45 98v112M52 98v112M59 98v112M66 98v112M73 98v112M80 98v112M87 98v112M94 98v112M101 98v112M108 98v112M115 98v112M122 98v112M129 98v112M136 98v112M143 98v112M150 98v112M157 98v112M164 98v112M171 98v112M178 98v112M185 98v112M192 98v112M199 98v112M206 98v112M213 98v112M220 98v112M227 98v112M234 98v112M241 98v112M248 98v112M255 98v112M262 98v112M38 98h224M38 105h224M38 112h224M38 119h224M38 126h224M38 133h224M38 140h224M38 147h224M38 154h224M38 161h224M38 168h224M38 175h224M38 182h224M38 189h224M38 196h224M38 203h224M38 210h224" stroke="#CBD5DF" stroke-width=".8" fill="none"/>
+<path d="M129 105h7v7h-7zM115 168h7v7h-7zM122 161h7v7h-7zM206 154h7v7h-7zM171 105h7v7h-7zM45 140h7v7h-7zM199 105h7v7h-7zM220 154h7v7h-7zM108 161h7v7h-7zM101 133h7v7h-7zM150 196h7v7h-7zM66 112h7v7h-7zM185 119h7v7h-7zM171 126h7v7h-7zM38 119h7v7h-7zM185 168h7v7h-7z" fill="#2F5F8A"/>
+<text x="150" y="230" text-anchor="middle" font-size="12.5" fill="#56636A">512 switches (concepts), 16 on</text>
+</svg>
+<svg viewBox="0 0 420 250" role="img" aria-label="The Empire Strikes Back is removed. Adventure drops 25%, three Sci-Fi concepts drop 20%, 7% and 6%, one Sci-Fi concept gets 6% stronger">
+<text x="210" y="18" text-anchor="middle" font-size="15" fill="#253439" font-weight="600">(c) Which movie drives which concept?</text>
+<path d="M112 132C140 132 140 50 168 50" fill="none" stroke="#B58750" stroke-width="3.5" stroke-opacity=".6"/>
+<path d="M112 132C140 132 140 91 168 91" fill="none" stroke="#B85C4C" stroke-width="2.8" stroke-opacity=".6"/>
+<path d="M112 132C140 132 140 132 168 132" fill="none" stroke="#B58750" stroke-width="3.2" stroke-opacity=".6"/>
+<path d="M112 132C140 132 140 173 168 173" fill="none" stroke="#B58750" stroke-width="13.0" stroke-opacity=".6"/>
+<path d="M112 132C140 132 140 214 168 214" fill="none" stroke="#B58750" stroke-width="10.0" stroke-opacity=".6"/>
+<path d="M282 50C302 50 302 132 322 132" fill="none" stroke="#6A8BAF" stroke-width="13.0" stroke-opacity=".6"/>
+<path d="M282 91C302 91 302 132 322 132" fill="none" stroke="#6A8BAF" stroke-width="2.4" stroke-opacity=".6"/>
+<path d="M282 132C302 132 302 132 322 132" fill="none" stroke="#6A8BAF" stroke-width="2.3" stroke-opacity=".6"/>
+<path d="M282 173C302 173 302 132 322 132" fill="none" stroke="#6A8BAF" stroke-width="1.5" stroke-opacity=".6"/>
+<path d="M282 214C302 214 302 132 322 132" fill="none" stroke="#6A8BAF" stroke-width="1.5" stroke-opacity=".6"/>
+<rect x="1" y="57" width="111" height="34" rx="5" fill="#F2E8DB" stroke="#B58750"/><text x="56.5" y="78" text-anchor="middle" font-size="12.5" fill="#253439">Aliens</text>
+<rect x="1" y="115" width="111" height="34" rx="5" fill="#fff" stroke="#B58750" stroke-dasharray="4 3"/><text text-anchor="middle" font-size="11.5" fill="#253439"><tspan x="64" y="129">Empire</tspan><tspan x="64" y="142">Strikes Back</tspan></text>
+<rect x="1" y="173" width="111" height="34" rx="5" fill="#F2E8DB" stroke="#B58750"/><text x="56.5" y="194" text-anchor="middle" font-size="12.5" fill="#253439">Mad Max 2</text>
+<path d="M8 125l14 14M22 125l-14 14" stroke="#B85C4C" stroke-width="2.5"/>
+<rect x="168" y="34" width="114" height="32" rx="5" fill="#E1E8EF" stroke="#6A8BAF"/><text x="176" y="54" text-anchor="start" font-size="12" fill="#253439">Sci-Fi</text><text x="275" y="54" text-anchor="end" font-size="12.5" fill="#253439" font-weight="600">&#8722;7%</text>
+<rect x="168" y="75" width="114" height="32" rx="5" fill="#E1E8EF" stroke="#6A8BAF"/><text x="176" y="95" text-anchor="start" font-size="12" fill="#253439">Sci-Fi</text><text x="275" y="95" text-anchor="end" font-size="12.5" fill="#A4402F" font-weight="600">+6%</text>
+<rect x="168" y="116" width="114" height="32" rx="5" fill="#E1E8EF" stroke="#6A8BAF"/><text x="176" y="136" text-anchor="start" font-size="12" fill="#253439">Sci-Fi</text><text x="275" y="136" text-anchor="end" font-size="12.5" fill="#253439" font-weight="600">&#8722;6%</text>
+<rect x="168" y="157" width="114" height="32" rx="5" fill="#E1E8EF" stroke="#6A8BAF"/><text x="176" y="177" text-anchor="start" font-size="12" fill="#253439">Adventure</text><text x="275" y="177" text-anchor="end" font-size="12.5" fill="#253439" font-weight="600">&#8722;25%</text>
+<rect x="168" y="198" width="114" height="32" rx="5" fill="#E1E8EF" stroke="#6A8BAF"/><text x="176" y="218" text-anchor="start" font-size="12" fill="#253439">Sci-Fi</text><text x="275" y="218" text-anchor="end" font-size="12.5" fill="#253439" font-weight="600">&#8722;20%</text>
+<rect x="322" y="113" width="97" height="38" rx="5" fill="#E6F0E9" stroke="#84B291" stroke-width="1.5"/><text x="370.5" y="136" text-anchor="middle" font-size="12.5" fill="#253439">The Terminator</text>
+<text x="56.5" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">remove one movie</text><text x="225" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">change of each concept</text><text x="370.5" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">top pick</text>
+</svg>
+    </div>
+    <figcaption><b>Figure 2.</b> The three steps. Credits and changes are from user 2516, the lit switches in (b) are a sketch. (a) We try every combination of the last 12 movies and share the credit fairly. (b) A transcoder, a small network, copies a layer with 512 switches, 16 on at a time. Each switch is a concept. We rank them by how hard they push the score. (c) We remove one movie, run the model again, and see which concepts drop. Red gets stronger.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="text"><h2>Results</h2>
+  <p>A reason that sounds right can still be wrong. Table 1 gives four tests, and Figure 3 compares the methods.</p></div>
+  <div class="tbl">
+  <table>
+    <caption><b>Table 1.</b> Four tests, in %, higher is better. Mean of 12 runs: MovieLens-1M and Amazon Baby, Pet and Electronics, 3 seeds each. Names: movies only, 1 seed. Best in bold.</caption>
+    <thead><tr><th scope="col">Test</th><th scope="col">Ours</th><th scope="col">Other methods</th><th scope="col">Random</th></tr></thead>
+    <tbody>
+    <tr><th scope="row"><em>Movies</em>Delete the top 3 movies. Does the top pick change?</th><td>85.3</td><td><span><b>87.2</b> SPINRec</span></td><td>39.5</td></tr>
+    <tr><th scope="row"><em>Repair</em>Delete the key movie, repair 16 parts. How much of the score comes back?</th><td><b>41.2</b></td><td><span>39.3 SAE (standard)</span><span>37.4 neurons</span></td><td>12.8</td></tr>
+    <tr><th scope="row"><em>Switch off</em>Switch off 5 concepts. Does the top pick change?</th><td>35.9</td><td><span><b>63.7</b> category direction*</span><span>29.4 neurons</span></td><td>14.2</td></tr>
+    <tr><th scope="row"><em>Names</em>Can a judge guess from the name alone which users turn the concept on?</th><td><b>75.7</b></td><td><span>69.5 RecSAE</span></td><td>50&dagger;</td></tr>
+    </tbody>
+  </table>
+  <p class="note">SAE: sparse autoencoder. * Supervised: uses category labels. &dagger; Shuffled names, a coin flip.</p>
   </div>
+  <figure id="map">
+    <div id="mapbox"></div>
+    <figcaption><b>Figure 3.</b> Two different questions. Up: cut it, does the result change? Right: does one concept look like one category? Neurons match category labels better than ours (79 vs 72). Ours repairs more on average (41 vs 37). Mean of the same 12 runs. TRACE-like is leave-one-out on movies, so it has no concepts. Point at or tap a dot for its numbers.</figcaption>
+  </figure>
 </section>
 
-<section id="true">
-  <h2>Is it true?</h2>
-  <p class="sub">A reason that sounds right can still be wrong. Four tests on the model itself, 4 datasets x 3 seeds.</p>
-  <div id="tests" class="card"></div>
-  <p class="legend"><span class="c-c">&#9632;</span> ours &nbsp; <span style="color:#9AA5A7">&#9632;</span> other methods &nbsp; <span style="color:var(--tan)">&#9632;</span> random. Bars in %, higher is better.</p>
-</section>
-
-<section id="map">
-  <h2>The map</h2>
-  <p class="sub"><b>Up, true to the model:</b> cut it, does the result change? <b>Right, matches human labels:</b> does one concept look like one genre?<br>These are two different things. Hover a dot.</p>
-  <div class="card stage" style="padding:8px"><div style="position:relative"><div id="mapbox"></div><div id="maptip"></div></div></div>
-  <p class="cap">Neurons match genre labels better than ours. Ours repairs the most on average, but the lead over the standard sparse autoencoder (SAE) is not significant.</p>
-</section>
-
-<section id="limits">
+<section class="text">
   <h2>Limits</h2>
-  <div class="cards">
-    <div class="card"><b>Ties and losses</b>The lead over the standard sparse autoencoder is not significant. Neurons tie on movies and match genre labels better.</div>
-    <div class="card"><b>Names</b>Tested on movies with one seed only: 76 vs 70 for RecSAE, a small lead.</div>
-    <div class="card"><b>Supervised directions</b>Genre directions (using labels) beat our concepts at deleting and steering.</div>
-    <div class="card"><b>Small model</b>One recommender type, four datasets, three seeds.</div>
-  </div>
+  <ul>
+    <li>The lead over the standard sparse autoencoder is not significant. Neurons tie with ours on movies and match category labels better.</li>
+    <li>Names were tested on movies with one seed only: 76 vs 70 for RecSAE, a small lead.</li>
+    <li>Category directions, which use labels, beat our concepts at deleting and steering.</li>
+    <li>We tried one recommender type, four datasets and three seeds.</li>
+  </ul>
 </section>
 
-<section id="refs">
+<section class="text" id="refs">
   <h2>References</h2>
-  <ul class="refs">
-    <li>SASRec (Kang &amp; McAuley, 2018): the recommender we open</li>
-    <li>Transcoders (Dunefsky et al., 2024): the concept layer</li>
-    <li>RecSAE, TRACE, SPINRec, PGPR / PEARLM (via hopwise): methods we compare against</li>
-    <li>MovieLens-1M, Amazon Reviews 2023: data</li>
-  </ul>
-  <p class="cap">Course project, Big Data Analytics, National Yang Ming Chiao Tung University, Fall 2026.</p>
+  <ol>
+    <li>Kang and McAuley. <a href="https://arxiv.org/abs/1808.09781">Self-Attentive Sequential Recommendation</a> (SASRec). ICDM 2018. The recommender we open.</li>
+    <li>Dunefsky, Chlenski and Nanda. <a href="https://arxiv.org/abs/2406.11944">Transcoders Find Interpretable LLM Feature Circuits</a>. NeurIPS 2024. The concept layer.</li>
+    <li>Wang et al. <a href="https://arxiv.org/abs/2411.06112">Understanding Internal Representations of Recommendation Models with Sparse Autoencoders</a> (RecSAE). arXiv 2024.</li>
+    <li>Barkan et al. <a href="https://arxiv.org/abs/2511.18047">Fidelity-Aware Recommendation Explanations via Stochastic Path Integration</a> (SPINRec). AAAI 2026.</li>
+    <li>TRACE. RecSys 2026. In Figure 3 we use leave-one-out in its place.</li>
+    <li>Xian et al. <a href="https://arxiv.org/abs/1906.05237">Reinforcement Knowledge Graph Reasoning for Explainable Recommendation</a> (PGPR). SIGIR 2019. Run with hopwise.</li>
+    <li>Balloccu et al. <a href="https://arxiv.org/abs/2310.16452">Faithful Path Language Modeling for Explainable Recommendation over Knowledge Graph</a> (PEARLM). arXiv 2023. Run with hopwise.</li>
+    <li>Data: MovieLens-1M, and Amazon Reviews 2023 (Hou et al., <a href="https://arxiv.org/abs/2403.03952">Bridging Language and Items for Retrieval and Recommendation</a>, arXiv 2024).</li>
+  </ol>
 </section>
-<footer>RecCircuit &middot; Group 4 &middot; NYCU 2026</footer>
+</main>
+<footer>Course project of Group 4 for Big Data Analytics, National Yang Ming Chiao Tung University, Fall 2026.</footer>
 <script src="assets/data.js"></script>
 <script src="main.js"></script>
 </body>
