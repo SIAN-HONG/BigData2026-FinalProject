@@ -35,11 +35,11 @@
 
 <section id="demo">
   <h2>Demo: follow one user's reason</h2>
-  <p class="sub">Pick a user. Hover or tap a movie or a concept. Link width = real strength inside the model. Red = the opposite sign.</p>
+  <p class="sub"><b>Left:</b> movies this user watched. <b>Middle:</b> concepts, switches inside the model named after the genre they mostly fire for. <b>Right:</b> the top pick.<br>Pick a user, then click a concept. Thicker link = stronger. Red = pushes the other way.</p>
   <div class="pick" id="pick" role="group" aria-label="Pick a user"></div>
   <div class="card stage">
     <div id="svgbox"></div>
-    <div id="tip"><span>Hover or tap a node or a link.</span></div>
+    <div id="tip"><span>Click a concept.</span></div>
   </div>
   <div class="steer" id="steer"></div>
   <p class="cap" id="cap"></p>
@@ -49,9 +49,9 @@
   <h2>How it works</h2>
   <p class="sub">Three steps, one model: SASRec, a 2-layer transformer.</p>
   <div class="grid">
-    <div class="card step"><b class="c-m">1 Movies</b>Score every movie in the history with Shapley values: which ones push the top pick?</div>
-    <div class="card step"><b class="c-c">2 Concepts</b>A transcoder replaces each MLP with 512 features. Rank the active ones by signed integrated gradients.</div>
-    <div class="card step"><b class="c-r">3 Recommendation</b>Link movie &rarr; concept (share lost when the movie is deleted) and concept &rarr; score.</div>
+    <div class="card step"><b class="c-m">1 Movies</b>Try every combination of the last 12 movies and share the credit fairly (Shapley values).</div>
+    <div class="card step"><b class="c-c">2 Concepts</b>A small network (a transcoder) copies a layer with 512 switches, 16 on at a time. Each switch is a concept. Rank them by how hard they push the score.</div>
+    <div class="card step"><b class="c-r">3 Recommendation</b>Connect them: remove a movie and see which concepts get weaker. Now read the whole reason.</div>
   </div>
 </section>
 
@@ -59,21 +59,21 @@
   <h2>Is it true?</h2>
   <p class="sub">A reason that sounds right can still be wrong. Four tests on the model itself, 4 datasets x 3 seeds.</p>
   <div id="tests" class="card"></div>
-  <p class="legend"><span class="c-c">&#9632;</span> ours &nbsp; <span style="color:var(--slate)">&#9632;</span> other methods &nbsp; <span style="color:var(--tan)">&#9632;</span> random. Bars in %, higher is better.</p>
+  <p class="legend"><span class="c-c">&#9632;</span> ours &nbsp; <span style="color:#9AA5A7">&#9632;</span> other methods &nbsp; <span style="color:var(--tan)">&#9632;</span> random. Bars in %, higher is better.</p>
 </section>
 
 <section id="map">
   <h2>The map</h2>
   <p class="sub">True to the model is not the same as matching human labels. Hover a dot.</p>
   <div class="card stage" style="padding:8px"><div style="position:relative"><div id="mapbox"></div><div id="maptip"></div></div></div>
-  <p class="cap">Neurons match genre labels better than ours. Ours leads the sparse autoencoder on repair, but not significantly.</p>
+  <p class="cap">Neurons match genre labels better than ours. Ours repairs the most on average, but the lead over the standard sparse autoencoder (SAE) is not significant.</p>
 </section>
 
 <section id="limits">
   <h2>Limits</h2>
   <div class="cards">
-    <div class="card"><b>Ties and losses</b>Lead over sparse autoencoders is not significant. Neurons tie on movies and match genre labels better.</div>
-    <div class="card"><b>Names</b>Concept names were tested on one seed only. 76 vs 50 is one run.</div>
+    <div class="card"><b>Ties and losses</b>The lead over the standard sparse autoencoder is not significant. Neurons tie on movies and match genre labels better.</div>
+    <div class="card"><b>Names</b>Tested on movies with one seed only: 76 vs 70 for RecSAE, a small lead.</div>
     <div class="card"><b>Supervised directions</b>Genre directions (using labels) beat our concepts at deleting and steering.</div>
     <div class="card"><b>Small model</b>One recommender type, four datasets, three seeds.</div>
   </div>
