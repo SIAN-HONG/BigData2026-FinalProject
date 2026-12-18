@@ -66,7 +66,7 @@ draw();
 function map(){
   var box=document.getElementById("mapbox");box.innerHTML="";
   var tp=document.createElement("div");tp.id="maptip";box.appendChild(tp);
-  var W=Math.max(300,Math.min(box.clientWidth,820)),mob=W<560,fs=mob?11.5:14,H=mob?330:430;
+  var W=Math.max(300,Math.min(box.clientWidth,820)),mob=W<560,fs=mob?12:14,H=mob?370:430;
   var S=mob?40:56,SW=mob?50:104,L=S+SW+(mob?10:16),R=10,Tp=14,B=52,x0=67,x1=80,y1=46,G="#6B7478",INK="#222";
   var svg=el("svg",{viewBox:"0 0 "+W+" "+H,role:"group","aria-label":"Map of methods"},box);
   function X(v){return L+(v-x0)/(x1-x0)*(W-L-R)}function Y(v){return H-B-v/y1*(H-B-Tp)}
@@ -86,7 +86,7 @@ function map(){
     var d=M[p[0]],cx=p[2]||X(d.x),cy=Y(d.y),ours=p[0]=="tc";
     var msg=p[1]+": "+(d.x?"category match "+d.x.toFixed(0)+"%, ":"")+"repair "+d.y.toFixed(0)+"%";
     if(p[0]=="loo")msg="Leave-one-out (TRACE-like): repair "+d.y.toFixed(0)+"%";
-    text(cx+p[5],cy+p[6],p[1],{"text-anchor":p[7]||"middle",fill:p[3],"font-size":mob&&p[0]=="loo"?9.5:fs,"font-weight":ours?700:400,stroke:"#fff","stroke-width":3,"paint-order":"stroke"});
+    text(cx+p[5],cy+p[6],p[1],{"text-anchor":p[7]||"middle",fill:p[3],"font-size":mob&&p[0]=="loo"?11:fs,"font-weight":ours?700:400,stroke:"#fff","stroke-width":3,"paint-order":"stroke"});
     var c=el("circle",{cx:cx,cy:cy,r:p[4],fill:p[3],tabindex:0,role:"img","aria-label":msg,style:"cursor:pointer"},svg);
     c.onmouseenter=c.onfocus=c.onclick=function(){tp.style.display="block";tp.textContent=msg;var r=box.getBoundingClientRect(),q=c.getBoundingClientRect();tp.style.left=Math.max(0,Math.min(q.left-r.left+14,r.width-tp.offsetWidth))+"px";tp.style.top=(q.top-r.top-34)+"px"};
     c.onmouseleave=c.onblur=function(){tp.style.display="none"}});
