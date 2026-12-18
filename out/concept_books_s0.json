@@ -1,0 +1,44 @@
+{
+ "args": {
+  "data": "books",
+  "seed": 0,
+  "d": 64,
+  "dict_size": 512,
+  "dict_k": 16,
+  "label": "coarse",
+  "kinds": "tc,sae,saestd,pca,neurons,random"
+ },
+ "labels": 6,
+ "pos_min": 64,
+ "tc": {
+  "units": 434,
+  "M1_recovery": 67.9,
+  "M2_purity": 54.8
+ },
+ "sae": {
+  "units": 485,
+  "M1_recovery": 61.2,
+  "M2_purity": 53.5
+ },
+ "saestd": {
+  "units": 518,
+  "M1_recovery": 60.2,
+  "M2_purity": 53.3
+ },
+ "pca": {
+  "units": 128,
+  "M1_recovery": 67.4,
+  "M2_purity": 62.4
+ },
+ "neurons": {
+  "units": 512,
+  "M1_recovery": 78.8,
+  "M2_purity": 65.2
+ },
+ "random": {
+  "units": 128,
+  "M1_recovery": 71.1,
+  "M2_purity": 63.3
+ },
+ "probe_M1": 88.7
+}
