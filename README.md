@@ -42,7 +42,7 @@ pip install -r requirements.txt   # torch, numpy, pandas, scipy, scikit-learn, m
 ```
 
 ## Data
-MovieLens-1M and Amazon Reviews 2023 Baby, Pet, Electronics (Books is supported but unused); 3 model seeds each.
+MovieLens-1M and Amazon Reviews 2023 Baby, Pet, Electronics; 3 model seeds each. Amazon Books ran later as an extra check and is not in the 12 runs.
 ```bash
 bash download.sh ml1m             # no name = all; -j N = N files at once
 ```
@@ -80,6 +80,17 @@ python trace.py ml1m --steer Romance --strength 3   # also turn the Romance conc
 | **ours** | **44.2 ± 1.1** |
 | RecSAE-style SAE | 38.8 ± 1.1 |
 | leave-one-out (stands in for TRACE) | 30.6 ± 1.1 |
+
+| Extra check: Amazon Books, 3 seeds, E2 recovery (%) | Value |
+|---|---|
+| SAE-std | 25.9 |
+| SAE | 25.7 |
+| **ours** | 25.5 |
+| PCA | 23.5 |
+| neurons | 23.2 |
+| random parts | 5.7 |
+
+On Books, ours beats neurons in 3 of 3 runs and loses to SAE-std in 2 of 3; steering a concept has almost no effect (5.8 to 5.9%).
 
 Known weaknesses: the newest film's direct path is not a circuit node; RecSAE leads E1 at K = 16 on ML-1M over 3 seeds (51.0 vs 48.1); ranking our concepts by size beats our ranking on E1 (59.6 vs 56.6); seed noise is 1-3 points. Full tables, reproductions of TRACE / RecSAE / PGPR / PEARLM and the 3-seed re-run: [compare/README.md](compare/README.md).
 
