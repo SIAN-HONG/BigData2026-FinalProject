@@ -91,3 +91,4 @@ pre{background:#F6F4F1;border:1px solid var(--line);border-radius:6px;padding:14
 .ctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ink);border:0}
 .ctl input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:0}
 .ctl output{display:inline-block;min-width:2.2em;color:var(--ink);font-weight:600}
+.node.tog:hover rect{stroke-width:3;fill-opacity:.3}.node.tog:focus-visible rect{stroke:var(--blue)}
