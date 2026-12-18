@@ -3,7 +3,7 @@
 var D=window.DEMO,M=window.MAP,NS="http://www.w3.org/2000/svg";
 var COL={m:"#B58750",c:"#6A8BAF",r:"#84B291",neg:"#B85C4C"};
 function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
-function short(s,n){s=s.replace(/\s*\(\d{4}\)$/,"").replace(/^(.*), (The|A|An)$/,"$2 $1").replace(/^(.*), (The|A|An) /,"$2 $1 ");return s.length>n?s.slice(0,n-1)+"\u2026":s}
+function short(s,n){s=s.replace(/\s*\(\d{4}\)$/,"").replace(/^Star Wars: Episode \w+ - /,"").replace(/ \(a\.k\.a\..*\)$/,"").replace(/^(.*), (The|A|An)$/,"$2 $1").replace(/^(.*), (The|A|An) /,"$2 $1 ");return s.length>n?s.slice(0,n-1)+"\u2026":s}
 function fmt(x){return (x>=0?"+":"\u2212")+Math.abs(x).toFixed(2)}
 function pct(x){return Math.round(Math.abs(x)*100)+"%"}
 
@@ -61,7 +61,7 @@ draw();var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=se
 
 /* ---------- tests ---------- */
 var T=[["Movies","Which movies drive the top pick? Delete 3, does it flip?",[["Shapley (our movie layer)",85.3,"us"],["SPINRec",87.2,"ot"],["random",39.5,"rd"]]],
-["Repair","Delete the key movie, put back 16 nodes: score recovered",[["ours",41.2,"us"],["sparse autoencoder",39.3,"ot"],["neurons",37.4,"ot"],["random direction",12.8,"rd"]]],
+["Repair","Delete the key movie, put back 16 nodes: score recovered",[["ours",41.2,"us"],["sparse autoencoder",39.3,"ot"],["neurons",37.4,"ot"],["random parts",12.8,"rd"]]],
 ["Switch off","Switch off 5 concepts: does the top pick change?",[["ours",35.9,"us"],["neurons",29.4,"ot"],["random",14.2,"rd"],["supervised genre direction",63.7,"ot"]]],
 ["Names","Can a judge tell high from low contexts from the name? (1 seed)",[["ours",75.7,"us"],["RecSAE",69.5,"ot"],["shuffled names",50,"rd"]]]];
 var tb=document.getElementById("tests");

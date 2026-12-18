@@ -60,3 +60,4 @@ footer{text-align:center;color:var(--slate);font-size:14px;padding:40px 24px 60p
 @media(max-width:720px){.stage{padding:8px 2px}.bar{grid-template-columns:110px 1fr 28px;font-size:12px}section{padding:56px 18px}.q{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}.steer{grid-template-columns:1fr}.test{grid-template-columns:1fr}body{font-size:16px}}
 .nou::after{display:none}
 #mapbox{overflow-x:auto;position:relative}#mapbox svg{min-width:640px;width:100%;height:auto;display:block}
+#hero video{width:100%;max-width:860px;border-radius:14px;margin-top:28px;border:1px solid #D1D3CF}
