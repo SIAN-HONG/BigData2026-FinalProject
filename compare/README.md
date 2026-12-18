@@ -81,3 +81,48 @@ Generated files (`out/`, `out_e3/`, cached dictionaries) are git-ignored. The co
 | PGPR | 21.5 | 7.2 | – |
 
 On RecSAE's own benchmark, E3 names AUC is: ours 82.4, RecSAE k=8 71.0, RecSAE k=32 74.5.
+
+## Experiments and findings
+
+We compared RecCircuit with prior explanation methods on the same SASRec, the same users and the same three tests.
+Before comparing, we re-ran each method and checked our run against its paper. Scripts, results, logs and
+write-ups are in `compare/`, and `compare/README.md` lists the commands in order.
+
+### Experiments
+
+1. **Reproducing our own results.** Re-running the code on the uploaded model gives exactly the numbers in the
+   uploaded result files. The uploaded dictionary is not the one used for the progress-update slides: on ML-1M,
+   E2 is 44.5 (slides: 45.6) and E3 is 75.8 (slides: 67.6). Retraining the dictionary moves scores by 1–3 points.
+2. **Reproducing TRACE (RecSys '26).** SASRec accuracy matches the paper exactly (NDCG@10 0.1775). The main claims
+   also hold (bring-in success 0.898 vs about 0.92; 2.23 vs about 2.18 films edited). Two minor numbers differ:
+   bring-in ΔNLL, and the GECE baseline in push-out.
+3. **Reproducing RecSAE (arXiv 2411.06112).** Our run matches the authors' code (SASRec NDCG@10 0.0884 vs 0.0882)
+   but not the paper table (0.1049). The paper uses k = 8 and the repository script uses k = 32, so we test both.
+4. **Reproducing PGPR and PEARLM** (path-based explanations over a knowledge graph, run with hopwise). The original
+   PEARLM repository divides NDCG only by the hits found, which inflates it, so we report both versions. With the
+   original metric, PGPR reaches 0.187 vs 0.28 in the paper and PEARLM 0.224 vs 0.44. The trend, PEARLM better
+   than PGPR, holds.
+5. **Ours vs TRACE vs RecSAE on our ML-1M model** (3,000 users). TRACE explains with films, so its films are mapped
+   to the attention paths that leave them. RecSAE's features are used as the units directly.
+6. **Path methods on the same tests.** Each knowledge-graph path from a watched film to SASRec's top-1 is scored
+   with the method's own model. Films are then ranked by their best path and mapped to attention paths.
+7. **Ours vs RecSAE on RecSAE's own benchmark:** its data, its trained SASRec and its SAEs. Our port of its SASRec
+   reproduces its logged NDCG@10 exactly (0.0884 / 0.0768 / 0.0877).
+
+### Findings (ML-1M, K = 16; the table is under Main results above)
+
+- **vs film-level explanations (TRACE, PGPR, PEARLM):** ours recovers significantly more. Ours − TRACE is +11.9
+  recovery points [95% CI 10.6, 13.1]. If the deleted film's own path is not restored, ours still recovers 25.1%
+  and TRACE 4.6%: the circuit shows how a film's effect travels, not only which film matters. Knowledge-graph
+  paths sound reasonable, but they do not describe what SASRec actually computes. SASRec's most important film is
+  in PEARLM's top 3 for 30% of users and in PGPR's for 15%; for leave-one-out the figure is 80%.
+- **vs feature-level explanations (SAE, RecSAE):** ours gets the highest names score. Ours − RecSAE is +6.2 AUC
+  [0.3, 12.2]. On RecSAE's own benchmark the AUC is 82.4 for ours, 71.0 for RecSAE k = 8 and 74.5 for RecSAE
+  k = 32. On fidelity, ours beats k = 8 and ties k = 32.
+- **Limitations:** the newest film's direct residual path is not a node in the circuit, which breaks E2 on RecSAE's
+  one-layer model. Our lead over MLP neurons in E2 (44.5 vs 44.6) is inside the 1–3 point seed noise.
+- **3-seed re-run** (model seeds 0–2, `docs/rerun_3seeds.md`; leave-one-out stands in for TRACE). The table
+  above is one seed. E2 holds: ours 44.2 ± 1.1, RecSAE 38.8 ± 1.1, leave-one-out 30.6 ± 1.1; ours − RecSAE is
+  +5.4 and ours − leave-one-out +13.6, CI above 0 in every seed. E1 changes: at K = 16 RecSAE now leads,
+  51.0 vs 48.1 (ours − RecSAE −2.9, CI below 0 in every seed); at K = 32 ours leads by only +0.8 (CI touches 0 in
+  2 of 3 seeds); from K = 64 ours leads clearly (64.6 vs 59.2). E3 names was not re-run over seeds.

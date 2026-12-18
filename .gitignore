@@ -1,3 +1,9 @@
 data/
 out/logs/
 __pycache__/
+# course handout and local helper
+docs/BigData_FinalProject.pdf
+out/retrain.sh
+compare/out/
+compare/recsae_bench/out*/
+*.pyc
