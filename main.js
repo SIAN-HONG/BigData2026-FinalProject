@@ -28,8 +28,8 @@ function draw(){
     var p=el("path",{d:"M"+x1+" "+y1+"C"+mid+" "+y1+" "+mid+" "+y2+" "+x2+" "+y2,stroke:v<0?COL.neg:key[0]=="f"?COL.m:COL.c,"stroke-width":w,"stroke-opacity":.55,"class":"link"},lg);
     p.style.cursor="pointer";var o={p:p,a:key[1],b:key[2],meta:meta};links.push(o);return o}
   u.films.forEach(function(f,i){u.concepts.forEach(function(c,j){var v=u.fc[i][j];
-    link(xs[0]+nw,fy[i],xs[1],cy[j],v,maxFC,["f","f"+i,"c"+j],{txt:short(f.name,40)+" \u2192 "+c.category+" "+cid(c)+": "+(v>=0?"drops ":"gets ")+pct(v)+(v>=0?"":" stronger")+" when only this movie is removed"})})});
-  u.concepts.forEach(function(c,j){link(xs[1]+nw,cy[j],xs[2],ry[0],u.cr[j],maxCR,["c","c"+j,"r"],{txt:c.category+" "+cid(c)+" \u2192 "+short(u.target,40)+": adds "+fmt(u.cr[j])+" to its score"})});
+    link(xs[0]+nw,fy[i],xs[1],cy[j],v,maxFC,["f","f"+i,"c"+j],{txt:short(f.name,40)+" \u2192 "+c.category+" "+cid(c)+": "+(v>=0?"drops ":"gets ")+pct(v)+(v>=0?"":" stronger")+" if only this movie is removed"})})});
+  u.concepts.forEach(function(c,j){link(xs[1]+nw,cy[j],xs[2],ry[0],u.cr[j],maxCR,["c","c"+j,"r"],{txt:c.category+" "+cid(c)+" \u2192 "+short(u.target,40)+": adds "+fmt(u.cr[j])})});
   var nodes=[];
   function node(x,y,col,l1,l2,id,tip){
     var g=el("g",{"class":"node",tabindex:0,role:"button","aria-label":tip},ng);
@@ -41,10 +41,10 @@ function draw(){
     g.onkeydown=function(e){if(e.key=="Enter"||e.key==" "){e.preventDefault();g.onclick(e)}};
     nodes.push({id:id,g:g});return g}
   var lim=mob?12:22;
-  u.films.forEach(function(f,i){node(xs[0],fy[i],COL.m,short(f.name,lim),"credit "+fmt(f.shap),"f"+i,short(f.name,60)+": credit "+fmt(f.shap)+" (Shapley value: this movie's fair share of the score)")});
-  u.concepts.forEach(function(c,j){var extra=c.note?" "+c.note:"";node(xs[1],cy[j],COL.c,short(c.category,mob?9:16)+" "+cid(c),"pushes "+fmt(u.cr[j]),"c"+j,"Concept "+cid(c)+" (layer "+c.id[1]+", mostly "+c.category+"): adds "+fmt(u.cr[j])+" to the score of "+short(u.target,40)+". "+c.category+" is the top pick for "+Math.round(c.all*100)+"% of all users."+extra)});
-  node(xs[2],ry[0],COL.r,short(u.target,lim),"score "+u.score.toFixed(2),"r","Top pick: "+short(u.target,60)+", score "+u.score.toFixed(2)+". Total of the shown concepts: "+fmt(u.cr.reduce(function(a,b){return a+b},0))+".");
-  var tip=document.getElementById("tip"),c0=u.concepts[0],first="Strongest concept: "+c0.category+" "+cid(c0)+", adds "+fmt(u.cr[0])+" to the score of "+short(u.target,40)+"."+(c0.note?" "+c0.note:"");
+  u.films.forEach(function(f,i){node(xs[0],fy[i],COL.m,short(f.name,lim),"credit "+fmt(f.shap),"f"+i,short(f.name,60)+": credit "+fmt(f.shap)+" (fair share of the score)")});
+  u.concepts.forEach(function(c,j){var extra=c.note?" "+c.note:"";node(xs[1],cy[j],COL.c,short(c.category,mob?9:16)+" "+cid(c),"pushes "+fmt(u.cr[j]),"c"+j,"Concept "+cid(c)+" (layer "+c.id[1]+", mostly "+c.category+"): adds "+fmt(u.cr[j])+". Top pick for "+Math.round(c.all*100)+"% of all users."+extra)});
+  node(xs[2],ry[0],COL.r,short(u.target,lim),"score "+u.score.toFixed(2),"r","Top pick: "+short(u.target,60)+", score "+u.score.toFixed(2)+". Shown concepts sum to "+fmt(u.cr.reduce(function(a,b){return a+b},0))+".");
+  var tip=document.getElementById("tip"),c0=u.concepts[0],first="Strongest: "+c0.category+" "+cid(c0)+", adds "+fmt(u.cr[0])+"."+(c0.note?" "+c0.note:"");
   function hl(id,msg){
     links.forEach(function(l){l.p.classList.toggle("dim",!!id&&!(id=="r"||l.a==id||l.b==id))});
     nodes.forEach(function(n){var on=!id||n.id==id||id=="r"||links.some(function(l){return !l.p.classList.contains("dim")&&(l.a==n.id||l.b==n.id)});n.g.style.opacity=on?1:.25});
@@ -55,10 +55,10 @@ function draw(){
   /* steering + caption */
   var s=document.getElementById("steer");s.innerHTML="";
   if(u.steer){var st=u.steer,n=function(l){return l.filter(function(r){return r[1]}).length},same=n(st.after)<=n(st.before);
-    if(same){var q=document.createElement("div");q.className="card wide";q.textContent="Turn up "+st.category+" ("+cid({id:st.concept})+") for this user: no extra "+st.category+" movie enters the top 5. It does not work for everyone. On average, turning a concept up moves its category from 6% to 8% of the top 10.";s.appendChild(q)}else
-    [["Before",st.before],["After: turn up "+st.category+" ("+cid({id:st.concept})+") to "+st.strength+"\u00d7 its usual peak",st.after]].forEach(function(c){
+    if(same){var q=document.createElement("div");q.className="card wide";q.textContent="Turn up "+st.category+" ("+cid({id:st.concept})+"): no new "+st.category+" movie in the top 5. On average, its category goes from 6% to 8% of the top 10.";s.appendChild(q)}else
+    [["Before",st.before],["After: "+st.category+" ("+cid({id:st.concept})+") turned up to "+st.strength+"\u00d7",st.after]].forEach(function(c){
       var d=document.createElement("div");d.className="card";d.innerHTML="<h3>"+c[0]+"</h3><ol>"+c[1].map(function(r){return "<li"+(r[1]?' class="hit"':"")+">"+short(r[0],48)+(r[1]?" ("+st.category+")":"")+"</li>"}).join("")+"</ol>";s.appendChild(d)})}
-  document.getElementById("cap").textContent=u.cap+" Top 3 of the model: "+u.top3.map(function(t){return short(t[0],36)+" "+t[1].toFixed(2)}).join(", ")+". Delete "+short(u.films[0].name,30)+": top pick "+(u.keep?"stays ":"changes ")+"("+u.score.toFixed(2)+" \u2192 "+u.score_del.toFixed(2)+").";
+  document.getElementById("cap").textContent=u.cap+" Top 3: "+u.top3.map(function(t){return short(t[0],36)+" "+t[1].toFixed(2)}).join(", ")+". Delete "+short(u.films[0].name,30)+": top pick "+(u.keep?"stays ":"changes ")+"("+u.score.toFixed(2)+" \u2192 "+u.score_del.toFixed(2)+").";
 }
 draw();
 

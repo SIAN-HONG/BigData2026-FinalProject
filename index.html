@@ -8,39 +8,30 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=Noto+Sans+TC:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav class="top"><div class="in"><a class="brand" href="#">RecCircuit</a><div class="links"><a href="#intro">Intro</a><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#refs">References</a></div></div></nav>
-
-<header class="hero">
-  <h1>Rec<em>Circuit</em></h1>
-  <p class="subtitle">From Movies to Concepts to Recommendations</p>
-  <p class="authors"><span lang="zh-Hant">黃献竤*</span><span>Huynh Nguyen Van Khanh*</span><span lang="zh-Hant">司徒立中*</span><span lang="zh-Hant">蕭佳蘋*</span><span>Chris Domingo*</span></p>
-  <p class="affil">National Yang Ming Chiao Tung University &middot; Group 4, Big Data Analytics, Fall 2026</p>
-  <p class="eq">* Equal contribution</p>
-  <div class="buttons">
-    <a class="primary" href="https://github.com/SIAN-HONG/BigData2026-FinalProject"><svg viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>Code</a>
-    <a href="https://github.com/SIAN-HONG/BigData2026-FinalProject/blob/main/slides/talk15.pdf"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 21h8M12 16v5"/></svg>Slides</a>
-    <a href="#demo"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Demo</a>
-  </div>
+<header>
+  <h1>RecCircuit: From Movies to Concepts to Recommendations</h1>
+  <p class="authors"><span lang="zh-Hant">黃献竤*</span>, <span>Huynh Nguyen Van Khanh*</span>, <span lang="zh-Hant">司徒立中*</span>, <span lang="zh-Hant">蕭佳蘋*</span>, <span>Chris Domingo*</span></p>
+  <p class="affil">National Yang Ming Chiao Tung University<br>Group 4, Big Data Analytics, Fall 2026<br>* Equal contribution</p>
+  <p class="links"><a href="https://github.com/SIAN-HONG/BigData2026-FinalProject">Code</a> <a href="https://github.com/SIAN-HONG/BigData2026-FinalProject/blob/main/slides/talk15.pdf">Slides</a> <a href="#demo">Demo</a></p>
 </header>
 
 <main>
-<section id="intro">
-  <div class="eyebrow">TL;DR</div>
-  <p class="tldr">A recommender gives a score, not a reason. We trace one user&rsquo;s top pick from the movies watched, to concepts inside the model, to the recommendation, and test the trace on 4 datasets.</p>
-  <figure class="fig">
-    <video id="teaser" muted loop playsinline controls preload="metadata" poster="assets/teaser.jpg" aria-label="Animation: the movies, concepts and links behind The Terminator for one user"><source src="assets/teaser.mp4" type="video/mp4"></video>
-    <figcaption><b>Figure 1.</b> User 2516 of MovieLens-1M. Without <i>Aliens</i>: 12.04 &rarr; 11.95. Romance turned up 3&times;: <i>Starman</i> comes first.</figcaption>
-  </figure>
+<figure>
+  <video id="teaser" muted loop playsinline controls preload="metadata" poster="assets/teaser.jpg" aria-label="Animation: the movies, concepts and links behind The Terminator for one user"><source src="assets/teaser.mp4" type="video/mp4"></video>
+  <figcaption><b>Figure 1.</b> User 2516 of MovieLens-1M. Without <i>Aliens</i>: 12.04 &rarr; 11.95. Romance turned up 3&times;: <i>Starman</i> comes first.</figcaption>
+</figure>
+
+<section class="text">
+  <h2>TL;DR</h2>
+  <p>A recommender gives a score, not a reason. We trace one user&rsquo;s top pick from the movies watched, to concepts inside the model, to the recommendation, and test the trace on 4 datasets.</p>
 </section>
-</main>
 
 <section id="demo">
-  <div class="eyebrow">Interactive demo</div>
-  <h2>Pick a user, <em>click a concept</em></h2>
+  <h2>Demo</h2>
   <p class="guide">A concept is a switch inside the model. Thicker line = the concept drops more when only that movie is removed. Red = gets stronger.</p>
   <div class="pick" id="pick" role="group" aria-label="Pick a user"></div>
   <div class="card stage">
@@ -51,10 +42,9 @@
   <p class="cap" id="cap"></p>
 </section>
 
-<main>
-<section id="method" class="wrap">
-  <div class="eyebrow">Method</div><h2>Movies, <em>concepts</em>, picks</h2>
-  <figure class="fig">
+<section>
+  <div class="text"><h2>Method</h2></div>
+  <figure>
     <div class="panels">
 <svg viewBox="0 0 300 250" role="img" aria-label="Rows of 12 movies with some kept and some dropped, then one credit bar per movie">
 <text x="150" y="18" text-anchor="middle" font-size="15" fill="#253439" font-weight="600">(a) Which movies?</text>
@@ -105,8 +95,8 @@
   </figure>
 </section>
 
-<section id="results" class="wrap">
-  <div class="eyebrow">Results</div><h2>Four tests, <em>no clear winner</em></h2>
+<section>
+  <div class="text"><h2>Results</h2></div>
   <div class="tbl">
   <table>
     <caption><b>Table 1.</b> In %, higher is better, best in bold. Mean of 12 runs (4 datasets, 3 seeds); Names: movies only, 1 seed.</caption>
@@ -120,14 +110,14 @@
   </table>
   <p class="note">SAE: sparse autoencoder. * Uses category labels. &dagger; Shuffled names.</p>
   </div>
-  <figure id="map" class="fig">
+  <figure id="map">
     <div id="mapbox"></div>
     <figcaption><b>Figure 3.</b> Up: cut it, does the result change? Right: one concept, one category? Mean of the same 12 runs. Tap a dot for numbers.</figcaption>
   </figure>
 </section>
 
-<section id="limits" class="wrap">
-  <div class="eyebrow">Limits</div><h2>What <em>not</em> to claim</h2>
+<section class="text">
+  <h2>Limits</h2>
   <ul>
     <li>Lead over standard SAE: not significant.</li>
     <li>Neurons tie with ours on movies, match categories better.</li>
@@ -137,8 +127,8 @@
   </ul>
 </section>
 
-<section id="refs" class="wrap">
-  <div class="eyebrow">References</div><h2>Built on</h2>
+<section class="text" id="refs">
+  <h2>References</h2>
   <ol>
     <li>Kang and McAuley. <a href="https://arxiv.org/abs/1808.09781">Self-Attentive Sequential Recommendation</a> (SASRec). ICDM 2018.</li>
     <li>Dunefsky, Chlenski and Nanda. <a href="https://arxiv.org/abs/2406.11944">Transcoders Find Interpretable LLM Feature Circuits</a>. NeurIPS 2024.</li>
@@ -150,9 +140,8 @@
     <li>Data: MovieLens-1M, and Amazon Reviews 2023 (Hou et al., <a href="https://arxiv.org/abs/2403.03952">Bridging Language and Items for Retrieval and Recommendation</a>, arXiv 2024).</li>
   </ol>
 </section>
-
-<section id="bibtex" class="wrap">
-  <div class="eyebrow">Citation</div><h2>Cite <em>RecCircuit</em></h2>
+<section class="text" id="bibtex">
+  <h2>BibTeX</h2>
   <pre>@misc{reccircuit2026,
   title  = {RecCircuit: From Movies to Concepts to Recommendations},
   author = {黃献竤 and Huynh Nguyen Van Khanh and 司徒立中 and 蕭佳蘋 and Chris Domingo},
