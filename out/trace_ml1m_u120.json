@@ -1,0 +1,112 @@
+{
+ "args": {
+  "data": "ml1m",
+  "user": null,
+  "title": "Star Wars",
+  "seed": 0,
+  "dict_seed": 0,
+  "dict": "tc"
+ },
+ "held_index": 120,
+ "user": 4175,
+ "last12": [
+  "Clockwork Orange, A (1971)",
+  "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1963)",
+  "Invasion of the Body Snatchers (1956)",
+  "Metropolis (1926)",
+  "Blade Runner (1982)",
+  "Close Encounters of the Third Kind (1977)",
+  "Star Wars: Episode V - The Empire Strikes Back (1980)",
+  "Aliens (1986)",
+  "Terminator, The (1984)",
+  "Day the Earth Stood Still, The (1951)",
+  "Back to the Future (1985)",
+  "Mad Max 2 (a.k.a. The Road Warrior) (1981)"
+ ],
+ "target": "Star Wars: Episode VI - Return of the Jedi (1983)",
+ "shapley": {
+  "Clockwork Orange, A (1971)": 0.18671546876430511,
+  "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1963)": -0.042546600103378296,
+  "Invasion of the Body Snatchers (1956)": 0.16170406341552734,
+  "Metropolis (1926)": 0.012590408325195312,
+  "Blade Runner (1982)": 0.00030112266540527344,
+  "Close Encounters of the Third Kind (1977)": 0.25808215141296387,
+  "Star Wars: Episode V - The Empire Strikes Back (1980)": 0.25336354970932007,
+  "Aliens (1986)": 0.40625622868537903,
+  "Terminator, The (1984)": 0.14063838124275208,
+  "Day the Earth Stood Still, The (1951)": -0.02593735232949257,
+  "Back to the Future (1985)": 0.35618287324905396,
+  "Mad Max 2 (a.k.a. The Road Warrior) (1981)": 1.3530941009521484
+ },
+ "top_films": [
+  "Mad Max 2 (a.k.a. The Road Warrior) (1981)",
+  "Aliens (1986)",
+  "Back to the Future (1985)"
+ ],
+ "concepts": [
+  "L2 F271",
+  "L2 F190",
+  "L1 F374",
+  "L1 F17",
+  "L1 F351"
+ ],
+ "film_concept": [
+  [
+   0.027849674224853516,
+   0.3294910192489624,
+   -0.06868600845336914,
+   0.7056227922439575,
+   0.42697346210479736
+  ],
+  [
+   -0.024631023406982422,
+   0.038546204566955566,
+   0.0037832260131835938,
+   0.08914542198181152,
+   0.10282778739929199
+  ],
+  [
+   -0.024037599563598633,
+   -0.02202284336090088,
+   0.07891511917114258,
+   -0.14037775993347168,
+   0.42697346210479736
+  ]
+ ],
+ "concept_to_rec": [
+  1.8712434768676758,
+  0.45378172397613525,
+  0.2615860104560852,
+  0.23570981621742249,
+  0.17950063943862915
+ ],
+ "efficiency_err": 9.059906005859375e-06,
+ "full_top3": [
+  [
+   "Star Wars: Episode VI - Return of the Jedi (1983)",
+   13.148420333862305
+  ],
+  [
+   "E.T. the Extra-Terrestrial (1982)",
+   12.997017860412598
+  ],
+  [
+   "Twelve Monkeys (1995)",
+   12.993184089660645
+  ]
+ ],
+ "top_film_deleted_top3": [
+  [
+   "Forbidden Planet (1956)",
+   12.620734214782715
+  ],
+  [
+   "Mad Max (1979)",
+   12.263839721679688
+  ],
+  [
+   "Star Trek: The Wrath of Khan (1982)",
+   12.169692039489746
+  ]
+ ]
+}

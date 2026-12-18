@@ -1,0 +1,164 @@
+{
+ "args": {
+  "data": "ml1m",
+  "user": null,
+  "title": "Sleepless",
+  "seed": 0,
+  "dict_seed": 0,
+  "dict": "tc"
+ },
+ "held_index": 495,
+ "user": 4177,
+ "last12": [
+  "American Beauty (1999)",
+  "Thelma & Louise (1991)",
+  "Howards End (1992)",
+  "Corrina, Corrina (1994)",
+  "JFK (1991)",
+  "Mr. Holland's Opus (1995)",
+  "American President, The (1995)",
+  "Little Voice (1998)",
+  "You've Got Mail (1998)",
+  "Groundhog Day (1993)",
+  "Titanic (1997)",
+  "Sabrina (1995)"
+ ],
+ "target": "Sleepless in Seattle (1993)",
+ "shapley": {
+  "American Beauty (1999)": -0.009625513106584549,
+  "Thelma & Louise (1991)": 0.3799389600753784,
+  "Howards End (1992)": -0.07684135437011719,
+  "Corrina, Corrina (1994)": 0.7346146106719971,
+  "JFK (1991)": 0.12626922130584717,
+  "Mr. Holland's Opus (1995)": 0.3544025421142578,
+  "American President, The (1995)": 1.1514861583709717,
+  "Little Voice (1998)": 0.2150338888168335,
+  "You've Got Mail (1998)": 1.2245173454284668,
+  "Groundhog Day (1993)": 1.6524542570114136,
+  "Titanic (1997)": 1.1630321741104126,
+  "Sabrina (1995)": 1.3766474723815918
+ },
+ "top_films": [
+  "Groundhog Day (1993)",
+  "Sabrina (1995)",
+  "You've Got Mail (1998)"
+ ],
+ "concepts": [
+  "L2 F210",
+  "L1 F216",
+  "L2 F505",
+  "L2 F254",
+  "L2 F389"
+ ],
+ "concept_genre": [
+  {
+   "label": "Romance",
+   "share_top5pct": 0.7266666666666667,
+   "share_all": 0.16266666666666665,
+   "examples": [
+    "Speed (1994)",
+    "Four Weddings and a Funeral (1994)",
+    "American President, The (1995)"
+   ]
+  },
+  {
+   "label": "Romance",
+   "share_top5pct": 0.6666666666666666,
+   "share_all": 0.16266666666666665,
+   "examples": [
+    "Four Weddings and a Funeral (1994)",
+    "Speed (1994)",
+    "American President, The (1995)"
+   ]
+  },
+  {
+   "label": "Romance",
+   "share_top5pct": 0.30666666666666664,
+   "share_all": 0.16266666666666665,
+   "examples": [
+    "My Cousin Vinny (1992)",
+    "Men in Black (1997)",
+    "Jerry Maguire (1996)"
+   ]
+  },
+  {
+   "label": "Children's",
+   "share_top5pct": 0.11333333333333333,
+   "share_all": 0.052,
+   "examples": [
+    "Forrest Gump (1994)",
+    "Jerry Maguire (1996)",
+    "Titanic (1997)"
+   ]
+  },
+  {
+   "label": "Romance",
+   "share_top5pct": 0.41333333333333333,
+   "share_all": 0.16266666666666665,
+   "examples": [
+    "You've Got Mail (1998)",
+    "First Wives Club, The (1996)",
+    "Shakespeare in Love (1998)"
+   ]
+  }
+ ],
+ "film_concept": [
+  [
+   0.27362069487571716,
+   0.3853044807910919,
+   0.2002478837966919,
+   0.054392796009778976,
+   0.026855390518903732
+  ],
+  [
+   0.421814888715744,
+   0.3160712718963623,
+   -0.20027057826519012,
+   -0.016800474375486374,
+   0.1162247508764267
+  ],
+  [
+   0.15773692727088928,
+   0.19624333083629608,
+   -8.888980664778501e-05,
+   -0.03487657755613327,
+   0.11800037324428558
+  ]
+ ],
+ "concept_to_rec": [
+  1.2308293581008911,
+  0.771273672580719,
+  0.43449923396110535,
+  0.3504489064216614,
+  0.18975354731082916
+ ],
+ "efficiency_err": 9.5367431640625e-07,
+ "full_top3": [
+  [
+   "Sleepless in Seattle (1993)",
+   11.406597137451172
+  ],
+  [
+   "Bridges of Madison County, The (1995)",
+   11.058351516723633
+  ],
+  [
+   "Pretty Woman (1990)",
+   10.795424461364746
+  ]
+ ],
+ "top_film_deleted_top3": [
+  [
+   "Sleepless in Seattle (1993)",
+   10.448627471923828
+  ],
+  [
+   "Bridges of Madison County, The (1995)",
+   10.425352096557617
+  ],
+  [
+   "Pretty Woman (1990)",
+   9.818868637084961
+  ]
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "args": {
+  "data": "baby",
+  "seed": 0,
+  "d": 64,
+  "dict_size": 128,
+  "dict_k": 4,
+  "label": "coarse",
+  "kinds": "tc,sae,saestd,pca,neurons,random"
+ },
+ "labels": 11,
+ "pos_min": 56,
+ "tc": {
+  "units": 53,
+  "M1_recovery": 75.4,
+  "M2_purity": 62.8
+ },
+ "sae": {
+  "units": 67,
+  "M1_recovery": 73.5,
+  "M2_purity": 61.4
+ },
+ "saestd": {
+  "units": 73,
+  "M1_recovery": 74.5,
+  "M2_purity": 60.7
+ },
+ "pca": {
+  "units": 128,
+  "M1_recovery": 82.5,
+  "M2_purity": 73.5
+ },
+ "neurons": {
+  "units": 512,
+  "M1_recovery": 87.5,
+  "M2_purity": 76.3
+ },
+ "random": {
+  "units": 128,
+  "M1_recovery": 84.5,
+  "M2_purity": 76.7
+ },
+ "probe_M1": 94.3
+}

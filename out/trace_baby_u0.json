@@ -1,0 +1,164 @@
+{
+ "args": {
+  "data": "baby",
+  "user": null,
+  "title": null,
+  "seed": 0,
+  "dict_seed": 0,
+  "dict": "tc"
+ },
+ "held_index": 0,
+ "user": 79818,
+ "last12": [
+  "green sprouts Muslin Bibs & Burp Cloths Set Made from Organic Cotton (8Piece), Blue",
+  "Dr. Brown's Pacifier and Bottle Wipes for Babies and Toddlers, 40 Count, 3 Pack",
+  "Comfy Cubs Muslin Burp Cloths Large 100% Cotton Hand Washcloths for Babies, Baby Essentials 6 Layers Extra Absorbent and Soft Boys & Girls Baby Rags for Newborn Registry (Blush, 6-Pack, 20\" X10\")",
+  "Fisher Price Baby Playmat Deluxe Kick & Play Piano Gym & Maracas with Smart Stages Learning Content, 5 Linkable Toys & 2 Soft Rattles (Amazon Exclusive)",
+  "Amazon Brand - Mama Bear Diaper Pail Refills for Genie Pails, 2160 Count (8 Packs of 270)",
+  "Shea Moisture Raw Shea Butter Baby Oil Rub",
+  "Boudreaux's Butt Paste Original Diaper Rash Cream, Ointment for Baby, 4 oz Tube, 3 Pack",
+  "Dr. Brown's Infant to Toddler Giraffe and Blue Elephant Toothbrushes with Baby Toothpaste, Strawberry 1.4oz",
+  "Earth's Best Organic Kids Snacks, Sesame Street Toddler Snacks, Organic PB&J Bites for Toddlers 2 Years and Older, Peanut Butter and Strawberry Flavored with Other Natural Flavors, 3oz Bag (Pack of 6)",
+  "Delta Children Plastic Toddler Bed, Nick Jr. PAW Patrol",
+  "Earth's Best Organic Kids Snacks, Sesame Street Toddler Snacks, Organic Crunchin' Grahams for Toddlers 2 Years and Older, Honey Sticks with other Natural Flavors, 5.3 oz Box (Pack of 6)",
+  "Delta Children Twinkle Galaxy Dual Sided Crib and Toddler Mattress - Premium Sustainably Sourced Fiber Core - Waterproof - GREENGUARD Gold Certified (Non-Toxic) - 7 Year Warranty - Made in USA"
+ ],
+ "target": "Munchkin® Miracle® 360 Color Changing Sippy Cup, 9 Ounce, Blue",
+ "shapley": {
+  "green sprouts Muslin Bibs & Burp Cloths Set Made from Organic Cotton (8Piece), Blue": 0.0016743838787078857,
+  "Dr. Brown's Pacifier and Bottle Wipes for Babies and Toddlers, 40 Count, 3 Pack": -0.15666958689689636,
+  "Comfy Cubs Muslin Burp Cloths Large 100% Cotton Hand Washcloths for Babies, Baby Essentials 6 Layers Extra Absorbent and Soft Boys & Girls Baby Rags for Newborn Registry (Blush, 6-Pack, 20\" X10\")": 0.4005246162414551,
+  "Fisher Price Baby Playmat Deluxe Kick & Play Piano Gym & Maracas with Smart Stages Learning Content, 5 Linkable Toys & 2 Soft Rattles (Amazon Exclusive)": 0.42491745948791504,
+  "Amazon Brand - Mama Bear Diaper Pail Refills for Genie Pails, 2160 Count (8 Packs of 270)": 0.3767380714416504,
+  "Shea Moisture Raw Shea Butter Baby Oil Rub": -0.1650281846523285,
+  "Boudreaux's Butt Paste Original Diaper Rash Cream, Ointment for Baby, 4 oz Tube, 3 Pack": -0.08443981409072876,
+  "Dr. Brown's Infant to Toddler Giraffe and Blue Elephant Toothbrushes with Baby Toothpaste, Strawberry 1.4oz": 0.6454319953918457,
+  "Earth's Best Organic Kids Snacks, Sesame Street Toddler Snacks, Organic PB&J Bites for Toddlers 2 Years and Older, Peanut Butter and Strawberry Flavored with Other Natural Flavors, 3oz Bag (Pack of 6)": 3.277015209197998,
+  "Delta Children Plastic Toddler Bed, Nick Jr. PAW Patrol": 0.33619266748428345,
+  "Earth's Best Organic Kids Snacks, Sesame Street Toddler Snacks, Organic Crunchin' Grahams for Toddlers 2 Years and Older, Honey Sticks with other Natural Flavors, 5.3 oz Box (Pack of 6)": 0.6289781332015991,
+  "Delta Children Twinkle Galaxy Dual Sided Crib and Toddler Mattress - Premium Sustainably Sourced Fiber Core - Waterproof - GREENGUARD Gold Certified (Non-Toxic) - 7 Year Warranty - Made in USA": 1.697309136390686
+ },
+ "top_films": [
+  "Earth's Best Organic Kids Snacks, Sesame Street Toddler Snacks, Organic PB&J Bites for Toddlers 2 Years and Older, Peanut Butter and Strawberry Flavored with Other Natural Flavors, 3oz Bag (Pack of 6)",
+  "Delta Children Twinkle Galaxy Dual Sided Crib and Toddler Mattress - Premium Sustainably Sourced Fiber Core - Waterproof - GREENGUARD Gold Certified (Non-Toxic) - 7 Year Warranty - Made in USA",
+  "Dr. Brown's Infant to Toddler Giraffe and Blue Elephant Toothbrushes with Baby Toothpaste, Strawberry 1.4oz"
+ ],
+ "concepts": [
+  "L1 F491",
+  "L1 F86",
+  "L2 F436",
+  "L2 F263",
+  "L2 F193"
+ ],
+ "concept_genre": [
+  {
+   "label": "Car Seats",
+   "share_top5pct": 0.22666666666666666,
+   "share_all": 0.05533333333333333,
+   "examples": [
+    "Graco Extend2Fit 2-in-1 Car Seat, Kenzie",
+    "Munchkin® Any Angle™ Weighted Straw Trainer Cup with Click Lock™ Lid, 7 Ounce, Blue",
+    "Amazon Brand - Mama Bear Gentle Touch Diapers, Hypoallergenic, Size 5, 33 Count, White"
+   ]
+  },
+  {
+   "label": "Bedding",
+   "share_top5pct": 0.08666666666666667,
+   "share_all": 0.054,
+   "examples": [
+    "Diapers Size 4, 150 Count - Pampers Swaddlers Disposable Baby Diapers (Packaging & Prints May Vary)",
+    "WeeSprout Suction Plates for Babies & Toddlers | 100% Silicone | Plates Stay Put with Suction Feature | Divided Design | Microwave & Dishwasher Safe | 3 Pack",
+    "Kaodezhu Silicone Baby Teething Toys, Remote Control Shape Teething Toys for Babies 6-12 Months Baby Boy Girl Teething Chew Toys (Black & Gray)"
+   ]
+  },
+  {
+   "label": "Disposable Diapers",
+   "share_top5pct": 0.23333333333333334,
+   "share_all": 0.13266666666666665,
+   "examples": [
+    "Infant Optics DXR-8 Video Baby Monitor, Non-WiFi Hack-Proof FHSS Connection, Interchangeable Lenses, Pan Tilt Zoom, LED Sound Bar, Night Vision, and Two-way Talk",
+    "Amazon Brand - Mama Bear Gentle Touch Diapers, Hypoallergenic, Size 5, 33 Count, White",
+    "Baby Banana Yellow Banana Infant Toothbrush, Easy to Hold, Made in the USA, Train Infants Babies and Toddlers for Oral Hygiene, Teether Effect for Sore Gums, 4.33\" x 0.39\" x 7.87\", BR003"
+   ]
+  },
+  {
+   "label": "Bedding",
+   "share_top5pct": 0.10666666666666667,
+   "share_all": 0.054,
+   "examples": [
+    "Baby Banana Yellow Banana Infant Toothbrush, Easy to Hold, Made in the USA, Train Infants Babies and Toddlers for Oral Hygiene, Teether Effect for Sore Gums, 4.33\" x 0.39\" x 7.87\", BR003",
+    "Infant Optics DXR-8 Video Baby Monitor, Non-WiFi Hack-Proof FHSS Connection, Interchangeable Lenses, Pan Tilt Zoom, LED Sound Bar, Night Vision, and Two-way Talk",
+    "Munchkin® Any Angle™ Weighted Straw Trainer Cup with Click Lock™ Lid, 7 Ounce, Blue"
+   ]
+  },
+  {
+   "label": "Bedding",
+   "share_top5pct": 0.12666666666666668,
+   "share_all": 0.054,
+   "examples": [
+    "WeeSprout Suction Plates for Babies & Toddlers | 100% Silicone | Plates Stay Put with Suction Feature | Divided Design | Microwave & Dishwasher Safe | 3 Pack",
+    "Diapers Size 4, 150 Count - Pampers Swaddlers Disposable Baby Diapers (Packaging & Prints May Vary)",
+    "Munchkin® Any Angle™ Weighted Straw Trainer Cup with Click Lock™ Lid, 7 Ounce, Blue"
+   ]
+  }
+ ],
+ "film_concept": [
+  [
+   -0.16334348917007446,
+   0.37819424271583557,
+   1.0,
+   -0.030949324369430542,
+   0.19558052718639374
+  ],
+  [
+   0.3731285035610199,
+   0.0319722555577755,
+   1.0,
+   0.18194225430488586,
+   0.060355931520462036
+  ],
+  [
+   -0.027048125863075256,
+   -0.02050233818590641,
+   0.14957773685455322,
+   0.029095308855175972,
+   -0.07053352147340775
+  ]
+ ],
+ "concept_to_rec": [
+  0.38069286942481995,
+  0.21065287292003632,
+  0.20869924128055573,
+  0.18220244348049164,
+  0.17553065717220306
+ ],
+ "efficiency_err": 9.5367431640625e-07,
+ "full_top3": [
+  [
+   "Munchkin® Miracle® 360 Color Changing Sippy Cup, 9 Ounce, Blue",
+   8.378042221069336
+  ],
+  [
+   "Pull-Ups New Leaf Boys' Disney Frozen Potty Training Pants, 3T-4T (32-40 lbs), 68 Ct",
+   8.175277709960938
+  ],
+  [
+   "Lukeight Baby Dinosaur Blanket for Girls, Pink Dinosaur Blanket, Soft Warm Cozy Fleece Toddler Dinosaur Blanket, Small Lightweight Throw Blanket for Crib, Stroller, Travel and Bed- 30x40 Inches",
+   8.158834457397461
+  ]
+ ],
+ "top_film_deleted_top3": [
+  [
+   "Contigo Kids Spill-Proof 14oz Tumbler with Straw and BPA-Free Plastic, Fits Most Cup Holders and Dishwasher Safe, Gummy",
+   7.523201942443848
+  ],
+  [
+   "Pull-Ups New Leaf Boys' Disney Frozen Potty Training Pants, 3T-4T (32-40 lbs), 68 Ct",
+   7.4256815910339355
+  ],
+  [
+   "Amazon Brand - Mama Bear Gentle Touch Diapers, Hypoallergenic, Size 5, 33 Count, White",
+   7.3643059730529785
+  ]
+ ]
+}

@@ -1,0 +1,217 @@
+{
+ "args": {
+  "data": "ml1m",
+  "user": null,
+  "title": null,
+  "seed": 0,
+  "dict_seed": 0,
+  "dict": "tc",
+  "steer": "Romance",
+  "strength": 3.0
+ },
+ "held_index": 2516,
+ "user": 3885,
+ "last12": [
+  "Sling Blade (1996)",
+  "Star Trek VI: The Undiscovered Country (1991)",
+  "Star Wars: Episode I - The Phantom Menace (1999)",
+  "Stepford Wives, The (1975)",
+  "Who Framed Roger Rabbit? (1988)",
+  "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1963)",
+  "2001: A Space Odyssey (1968)",
+  "Star Wars: Episode V - The Empire Strikes Back (1980)",
+  "Mad Max 2 (a.k.a. The Road Warrior) (1981)",
+  "Aliens (1986)",
+  "Star Wars: Episode VI - Return of the Jedi (1983)",
+  "E.T. the Extra-Terrestrial (1982)"
+ ],
+ "target": "Terminator, The (1984)",
+ "shapley": {
+  "Sling Blade (1996)": 0.034966617822647095,
+  "Star Trek VI: The Undiscovered Country (1991)": -0.09660117328166962,
+  "Star Wars: Episode I - The Phantom Menace (1999)": -0.08029747009277344,
+  "Stepford Wives, The (1975)": -0.32357072830200195,
+  "Who Framed Roger Rabbit? (1988)": 0.20423054695129395,
+  "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1963)": 1.0501891374588013,
+  "2001: A Space Odyssey (1968)": 0.8260020017623901,
+  "Star Wars: Episode V - The Empire Strikes Back (1980)": 1.4452238082885742,
+  "Mad Max 2 (a.k.a. The Road Warrior) (1981)": 1.1125565767288208,
+  "Aliens (1986)": 1.4800794124603271,
+  "Star Wars: Episode VI - Return of the Jedi (1983)": 0.6012935042381287,
+  "E.T. the Extra-Terrestrial (1982)": 0.40652918815612793
+ },
+ "top_films": [
+  "Aliens (1986)",
+  "Star Wars: Episode V - The Empire Strikes Back (1980)",
+  "Mad Max 2 (a.k.a. The Road Warrior) (1981)"
+ ],
+ "concepts": [
+  "L2 F271",
+  "L1 F374",
+  "L2 F54",
+  "L2 F84",
+  "L2 F343"
+ ],
+ "concept_genre": [
+  {
+   "label": "Sci-Fi",
+   "share_top5pct": 0.4,
+   "share_all": 0.144,
+   "examples": [
+    "Terminator, The (1984)",
+    "Star Trek: The Wrath of Khan (1982)",
+    "Clockwork Orange, A (1971)"
+   ]
+  },
+  {
+   "label": "Sci-Fi",
+   "share_top5pct": 0.6466666666666666,
+   "share_all": 0.144,
+   "examples": [
+    "Terminator, The (1984)",
+    "Independence Day (ID4) (1996)",
+    "Men in Black (1997)"
+   ]
+  },
+  {
+   "label": "Sci-Fi",
+   "share_top5pct": 0.5466666666666666,
+   "share_all": 0.144,
+   "examples": [
+    "Terminator, The (1984)",
+    "Men in Black (1997)",
+    "Total Recall (1990)"
+   ]
+  },
+  {
+   "label": "Adventure",
+   "share_top5pct": 0.38666666666666666,
+   "share_all": 0.123,
+   "examples": [
+    "Men in Black (1997)",
+    "Jurassic Park (1993)",
+    "Speed (1994)"
+   ]
+  },
+  {
+   "label": "Sci-Fi",
+   "share_top5pct": 0.44666666666666666,
+   "share_all": 0.144,
+   "examples": [
+    "Terminator, The (1984)",
+    "Star Trek: The Wrath of Khan (1982)",
+    "Robocop (1987)"
+   ]
+  }
+ ],
+ "film_concept": [
+  [
+   0.018480675294995308,
+   -0.029792943969368935,
+   -0.06458227336406708,
+   -0.06953135877847672,
+   0.09583396464586258
+  ],
+  [
+   0.06885670870542526,
+   -0.05516735836863518,
+   0.06301327794790268,
+   0.25404733419418335,
+   0.19525699317455292
+  ],
+  [
+   0.03446977958083153,
+   -0.014288489706814289,
+   0.05449461564421654,
+   0.04367995634675026,
+   0.1859305500984192
+  ]
+ ],
+ "concept_to_rec": [
+  1.9976683855056763,
+  0.3698628842830658,
+  0.34762999415397644,
+  0.15497428178787231,
+  0.11655265092849731
+ ],
+ "efficiency_err": 9.5367431640625e-07,
+ "full_top3": [
+  [
+   "Terminator, The (1984)",
+   12.044991493225098
+  ],
+  [
+   "Star Trek: The Wrath of Khan (1982)",
+   11.973444938659668
+  ],
+  [
+   "Abyss, The (1989)",
+   11.636260032653809
+  ]
+ ],
+ "top_film_deleted_top3": [
+  [
+   "Terminator, The (1984)",
+   11.952638626098633
+  ],
+  [
+   "Star Trek: The Wrath of Khan (1982)",
+   11.838909149169922
+  ],
+  [
+   "Back to the Future (1985)",
+   11.470115661621094
+  ]
+ ],
+ "steer": {
+  "genre": "Romance",
+  "concept": "L2 F210",
+  "lift": 4.467213114754099,
+  "value": 2.4209455847740173,
+  "strength": 3.0,
+  "top5_before": [
+   [
+    "Terminator, The (1984)",
+    false
+   ],
+   [
+    "Star Trek: The Wrath of Khan (1982)",
+    false
+   ],
+   [
+    "Abyss, The (1989)",
+    false
+   ],
+   [
+    "Back to the Future (1985)",
+    false
+   ],
+   [
+    "X-Men (2000)",
+    false
+   ]
+  ],
+  "top5_after": [
+   [
+    "Starman (1984)",
+    true
+   ],
+   [
+    "Forever Young (1992)",
+    true
+   ],
+   [
+    "Terminator, The (1984)",
+    false
+   ],
+   [
+    "X-Men (2000)",
+    false
+   ],
+   [
+    "Back to the Future (1985)",
+    false
+   ]
+  ]
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "args": {
+  "data": "elec",
+  "seed": 2,
+  "d": 64,
+  "dict_size": 512,
+  "dict_k": 16,
+  "label": "fine",
+  "kinds": "tc,sae,saestd,pca,neurons,random"
+ },
+ "labels": 6,
+ "pos_min": 57,
+ "tc": {
+  "units": 334,
+  "M1_recovery": 77.9,
+  "M2_purity": 57.2
+ },
+ "sae": {
+  "units": 390,
+  "M1_recovery": 73.8,
+  "M2_purity": 55.5
+ },
+ "saestd": {
+  "units": 331,
+  "M1_recovery": 75.3,
+  "M2_purity": 56.1
+ },
+ "pca": {
+  "units": 128,
+  "M1_recovery": 76.9,
+  "M2_purity": 67.8
+ },
+ "neurons": {
+  "units": 512,
+  "M1_recovery": 87.8,
+  "M2_purity": 69.9
+ },
+ "random": {
+  "units": 128,
+  "M1_recovery": 75.6,
+  "M2_purity": 71.3
+ },
+ "probe_M1": 96.5
+}
