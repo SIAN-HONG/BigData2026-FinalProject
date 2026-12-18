@@ -38,7 +38,7 @@ def lift(Z, Y):
     return L
 
 
-def steer(tr, x, unit, value):
+def steer(tr, x, unit, value, rec=None):
     """Item scores of the real model with unit (index over nl x n0) set to value at the last position."""
     k0, j = divmod(unit, tr.n0)
     out = []
@@ -51,7 +51,10 @@ def steer(tr, x, unit, value):
             z = d.enc(v[:, -1])
             zm = z.clone()
             zm[:, j] = value
-            return torch.cat([h[:, :-1], (h[:, -1] + d.dec(zm) - d.dec(z))[:, None]], 1)
+            dl = d.dec(zm) - d.dec(z)
+            if rec is not None:                                           # rec: squared L2 norm of the edit per user
+                rec[i] = dl.pow(2).sum(1)
+            return torch.cat([h[:, :-1], (h[:, -1] + dl)[:, None]], 1)
         out.append(tr.scores(x[i:i + BATCH], None, ff))
     return torch.cat(out)
 
@@ -86,6 +89,8 @@ def main():
         Ls[kind], Qs[kind] = lift(Z[A], Y[A]), np.percentile(Z[A], Q, axis=0)
 
     gd = GD(tr["tc"], fit_x, lab, G)
+    gdh = GD(tr["tc"], fit_x, lab, G, hist=True)                               # control: labels = majority genre of the history
+    LH = lift(gdh.capture(x)[1].cpu().numpy()[A], Y[A])
     LG = lift(gd.capture(x)[1].cpu().numpy()[A], Y[A])                         # nl*G units x labels
     nl = tr["tc"].nl
     R = {"args": vars(args), "labels": {}, "skipped_genre_dir": []}
@@ -104,14 +109,25 @@ def main():
         ur = int(rng.choice(alive))
         un = int(Ls["neurons"][:, gi].argmax())
         ug = max((k * len(G) + gi for k in range(nl)), key=lambda u: LG[u, gi])
+        ugh = max((k * len(G) + gi for k in range(nl)), key=lambda u: LH[u, gi])
+        rt, rg = {}, {}
+        n_ = lambda r: torch.cat([r[i] for i in sorted(r)]).sqrt()
         runs = {"before": s0[torch.as_tensor(users, device=dev)],
-                "tc": steer(tr["tc"], xb, ut, float(Qs["tc"][ut])),
+                "tc": steer(tr["tc"], xb, ut, float(Qs["tc"][ut]), rt),
                 "tc_random": steer(tr["tc"], xb, ur, float(Qs["tc"][ur])),
                 "neurons": steer(tr["neurons"], xb, un, float(Qs["neurons"][un])),
-                "genre_dir": gd.steer(xb, ug, float(gd.q99[ug // len(G)][gi]))}
+                "genre_dir": gd.steer(xb, ug, float(gd.q99[ug // len(G)][gi]), rec=rg)}
+        with torch.no_grad():       # controls: genre_dir_nm = genre_dir edit scaled per user to the norm of the tc edit (never up)
+            sc_ = gd.nm_scale(n_(rt), n_(rg))
+            rn = {}
+            runs["genre_dir_nm"] = gd.steer(xb, ug, float(gd.q99[ug // len(G)][gi]), sc_, rn)
+            nm = {"frac_ours_larger": float((n_(rt) > n_(rg)).float().mean()), "mean_norm_tc": float(n_(rt).mean()),
+                  "mean_norm_gd": float(n_(rg).mean()), "mean_norm_gd_scaled": float(n_(rn).mean())}
+            if gdh.ok[gi].item():   # genre_dir_hist: skipped for a label with < 5 fit users in the history labelling
+                runs["genre_dir_hist"] = gdh.steer(xb, ugh, float(gdh.q99[ugh // len(G)][gi]))
         row = {"n_users": len(users), "units": {"tc": f"L{ut // n0 + 1} F{ut % n0}", "tc_random": f"L{ur // n0 + 1} F{ur % n0}",
                                                 "neurons": f"L{un // tr['neurons'].n0 + 1} N{un % tr['neurons'].n0}",
-                                                "genre_dir": f"L{ug // len(G) + 1} {g}"},
+                                                "genre_dir": f"L{ug // len(G) + 1} {g}", "genre_dir_hist": f"L{ugh // len(G) + 1} {g}"},
                "lift": {"tc": float(Ls["tc"][ut, gi]), "genre_dir": float(LG[ug, gi]), "neurons": float(Ls["neurons"][un, gi])}}
         for name, s in runs.items():
             with torch.no_grad():
@@ -119,11 +135,12 @@ def main():
                 top10 = s.topk(10, 1).indices
             row[name] = {"top10_share": bootstrap_ci(has_g[top10].float().mean(1).cpu().numpy()),
                          "top1": bootstrap_ci(has_g[top10[:, 0]].float().cpu().numpy())}
+        row["nm_norms"] = nm
         R["labels"][g] = row
         print(f"{g[:22]:22s} n={len(users):4d}  top-10 share of {g[:10]}: " + "  ".join(
             f"{n} {100 * row[n]['top10_share'][0]:5.1f}" for n in runs), flush=True)
-    names = ["before", "tc", "tc_random", "neurons", "genre_dir"]
-    R["mean"] = {n: {m: float(np.mean([r[n][m][0] for r in R["labels"].values()])) for m in ("top10_share", "top1")}
+    names = ["before", "tc", "tc_random", "neurons", "genre_dir", "genre_dir_nm", "genre_dir_hist"]
+    R["mean"] = {n: {m: float(np.mean([r[n][m][0] for r in R["labels"].values() if n in r])) for m in ("top10_share", "top1")}
                  for n in names}
     out = OUT / f"steer_{args.data}_s{args.seed}{args.suffix}.json"
     json.dump(R, open(out, "w"), indent=1, ensure_ascii=False)

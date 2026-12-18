@@ -46,7 +46,7 @@ def rankings(tr, x, kind, gen):
     return {"ours": m(ig), f"{kind}_act": m(z.clone()), f"{kind}_random": m(rnd)}, z
 
 
-def delete(tr, x, off):
+def delete(tr, x, off, rec=None):
     """Item scores of the real model with the units in off (users x nl*n0, bool) at their fit-user mean."""
     out = []
     for i in range(0, len(x), BATCH):
@@ -56,7 +56,10 @@ def delete(tr, x, off):
             h = mlp(tr.layers[k], v)
             d = tr.dic[k]
             z = d.enc(v[:, -1])
-            return torch.cat([h[:, :-1], (h[:, -1] + d.dec(torch.where(tr.feats(ob, k), tr.MN[k], z)) - d.dec(z))[:, None]], 1)
+            dl = d.dec(torch.where(tr.feats(ob, k), tr.MN[k], z)) - d.dec(z)
+            if rec is not None:                                           # rec: squared L2 norm of the total edit, per user
+                rec[i] = rec.get(i, 0) + dl.pow(2).sum(1)
+            return torch.cat([h[:, :-1], (h[:, -1] + dl)[:, None]], 1)
         out.append(tr.scores(b, None, ff))
     return torch.cat(out)
 
@@ -67,7 +70,7 @@ class GD:
     MIN_FIT = 5
 
     @torch.no_grad()
-    def __init__(self, tr, fit_x, lab, G):
+    def __init__(self, tr, fit_x, lab, G, hist=False):
         self.tr, self.G, nl = tr, len(G), tr.nl
         H, T = [[] for _ in range(nl)], []
         for b in fit_x.split(BATCH):
@@ -84,7 +87,14 @@ class GD:
             for k in range(nl):
                 H[k].append(cap[k])
         H, T = [torch.cat(h) for h in H], torch.cat(T).tolist()
-        Y = torch.tensor([[g in lab[i] for g in G] for i in T], dtype=torch.float, device=dev)      # fit users x G
+        if hist:             # genre_dir_hist: label = majority genre of the last 12 history items (ties: first in G), not the model top-1
+            cnt = [[sum(g in lab[j] for j in r if j > 0) for g in G] for r in fit_x[:, -12:].tolist()]
+            Y = torch.zeros(len(cnt), len(G), device=dev)
+            for u, c in enumerate(cnt):
+                if max(c) > 0:
+                    Y[u, c.index(max(c))] = 1
+        else:
+            Y = torch.tensor([[g in lab[i] for g in G] for i in T], dtype=torch.float, device=dev)      # fit users x G
         pos = Y.sum(0) >= self.MIN_FIT
         self.V, self.m, self.q99 = [], [], []
         for h in H:
@@ -110,24 +120,32 @@ class GD:
         h = [h[k] for k in range(tr.nl)]
         return h, torch.cat([a @ v.T for a, v in zip(h, self.V)], 1)
 
-    def edit(self, x, change):
+    def edit(self, x, change, scale=None, rec=None):
         """Item scores of the real model, BATCH users at a time, with h_k (last-position MLP output of layer k) replaced by
-        h_k + change(i, k, P_k) @ V_k (i = first user of the batch, P_k = users x G projections; None = no change)."""
+        h_k + change(i, k, P_k) @ V_k (i = first user of the batch, P_k = users x G projections; None = no change).
+        scale (users,): per-user factor on the whole edit; rec: dict i -> squared L2 norm of the (scaled) edit summed over layers."""
         tr, out = self.tr, []
         for i in range(0, len(x), BATCH):
             def ff(k, v):
                 h = mlp(tr.layers[k], v)
                 c = change(i, k, h[:, -1] @ self.V[k].T)
-                return h if c is None else torch.cat([h[:, :-1], (h[:, -1] + c @ self.V[k])[:, None]], 1)
+                if c is None:
+                    return h
+                dl = c @ self.V[k]
+                if scale is not None:
+                    dl = dl * scale[i:i + BATCH, None]
+                if rec is not None:
+                    rec[i] = rec.get(i, 0) + dl.pow(2).sum(1)
+                return torch.cat([h[:, :-1], (h[:, -1] + dl)[:, None]], 1)
             out.append(tr.scores(x[i:i + BATCH], None, ff))
         return torch.cat(out)
 
-    def delete(self, x, off):
+    def delete(self, x, off, scale=None, rec=None):
         """off: users x nl*G bool; the projection of each selected direction -> its fit-user mean."""
         G = self.G
-        return self.edit(x, lambda i, k, P: -(P - self.m[k]) * off[i:i + BATCH, k * G:(k + 1) * G])
+        return self.edit(x, lambda i, k, P: -(P - self.m[k]) * off[i:i + BATCH, k * G:(k + 1) * G], scale, rec)
 
-    def steer(self, x, unit, value):
+    def steer(self, x, unit, value, scale=None, rec=None):
         """Projection of direction `unit` (k * G + g) -> value for every user."""
         k0, g = divmod(unit, self.G)
         def change(i, k, P):
@@ -136,7 +154,7 @@ class GD:
             c = torch.zeros_like(P)
             c[:, g] = value - P[:, g]
             return c
-        return self.edit(x, change)
+        return self.edit(x, change, scale, rec)
 
     def rankings(self, x, gen):
         """genre_dir (signed IG), genre_dir_act (p - mean projection), genre_dir_random; unavailable units -inf."""
@@ -161,6 +179,10 @@ class GD:
         rnd = torch.rand(ig.shape, generator=gen).to(dev)
         m = lambda s: s.masked_fill(~self.ok, -float("inf"))
         return {"genre_dir": m(ig), "genre_dir_act": m(act), "genre_dir_random": m(rnd)}
+
+    def nm_scale(self, target, norm):
+        """Per-user factor min(1, target / norm) (norm-matched control: never scale up)."""
+        return (target / norm.clamp(min=1e-12)).clamp(max=1.)
 
 
 def unit_labels(Z, Y, rows):
@@ -200,7 +222,7 @@ def main():
     Y = np.array([[g in lab[i] for g in G] for i in t.tolist()], float)       # users x labels (of the top-1)
     half = np.arange(len(U)) < len(U) // 2                                    # A = labelling, B = testing
 
-    M, gen = {}, torch.Generator().manual_seed(args.seed)
+    M, gen, NT = {}, torch.Generator().manual_seed(args.seed), {}
     for kind in ("tc", "neurons"):
         tr = Tracer(net, build(kind, net, io, 0), fit_x, io)
         R, z = rankings(tr, x, kind, gen)
@@ -212,8 +234,11 @@ def main():
             order = sc.topk(max(KS), 1).indices
             for K in KS:
                 off = torch.zeros(len(x), tr.nl * tr.n0, dtype=torch.bool, device=dev).scatter_(1, order[:, :K], True)
+                rec = {}
                 with torch.no_grad():
-                    s = mask_seen(delete(tr, x, off), x)
+                    s = mask_seen(delete(tr, x, off, rec if name == "ours" else None), x)
+                if name == "ours":
+                    NT[K] = torch.cat([rec[i] for i in sorted(rec)]).sqrt()   # L2 norm of our tc edit per user and K
                 M[name, f"del_flip@{K}"] = (s.argmax(1) != t).float().cpu().numpy()
                 M[name, f"del_drop@{K}"] = (val(full, t) - val(s, t)).cpu().numpy()
                 M[name, f"del_rank@{K}"] = (1 + (s > s.gather(1, t[:, None])).sum(1)).float().cpu().numpy()
@@ -247,11 +272,45 @@ def main():
         M[name, "labelled"] = gd.ok.float().mean().item() * np.ones(1)
     print(f"genre_dir done, {time.time() - t0:.0f}s", flush=True)
 
+    # controls: genre_dir_nm (genre_dir ranking, edit scaled per user and K to the norm of our tc edit, never scaled up);
+    # genre_dir_hist (labels = majority genre of the last 12 history items, IG-ranked as genre_dir)
+    NM = {}
+    gdh = GD(tr, fit_x, lab, G, hist=True)
+    ulh = np.tile(np.arange(len(G)), tr.nl)
+    ulh[~gdh.ok.cpu().numpy()] = -1
+    rk = gd.rankings(x, torch.Generator().manual_seed(args.seed + 1000))["genre_dir"]
+    rkh = gdh.rankings(x, torch.Generator().manual_seed(args.seed + 1000))["genre_dir"]
+    with torch.no_grad():
+        for name, g_, sc, ulx in (("genre_dir_nm", gd, rk, ul), ("genre_dir_hist", gdh, rkh, ulh)):
+            order = sc.topk(min(max(KS), nU), 1).indices
+            for K in KS:
+                off = torch.zeros(len(x), nU, dtype=torch.bool, device=dev).scatter_(1, order[:, :K], True)
+                if name == "genre_dir_nm":
+                    rec = {}
+                    g_.delete(x, off, rec=rec)                                   # unscaled edit norm
+                    n0 = torch.cat([rec[i] for i in sorted(rec)]).sqrt()
+                    sc_ = g_.nm_scale(NT[K], n0)
+                    rec = {}
+                    s = mask_seen(g_.delete(x, off, sc_, rec), x)
+                    NM[K] = {"frac_ours_larger": (NT[K] > n0).float().mean().item(), "mean_ratio_scale": sc_.mean().item(),
+                             "mean_norm_ours": NT[K].mean().item(), "mean_norm_gd_unscaled": n0.mean().item(),
+                             "mean_norm_gd_scaled": torch.cat([rec[i] for i in sorted(rec)]).sqrt().mean().item()}
+                else:
+                    s = mask_seen(g_.delete(x, off), x)
+                M[name, f"del_flip@{K}"] = (s.argmax(1) != t).float().cpu().numpy()
+                M[name, f"del_drop@{K}"] = (val(full, t) - val(s, t)).cpu().numpy()
+                M[name, f"del_rank@{K}"] = (1 + (s > s.gather(1, t[:, None])).sum(1)).float().cpu().numpy()
+            for k in (1, 3):
+                L = ulx[order[:, :k].cpu().numpy()]
+                M[name, f"match@{k}"] = np.array([any(l >= 0 and Y[u, l] for l in L[u]) for u in range(len(U))], float)[~half]
+            M[name, "labelled"] = g_.ok.float().mean().item() * np.ones(1)
+    print(f"controls done, {time.time() - t0:.0f}s", flush=True)
+
     maj = Y[half].mean(0).argmax()                                            # reference: always the most common label
     M["majority_label", "match@1"] = M["majority_label", "match@3"] = Y[~half, maj]
     names = list(dict.fromkeys(n for n, _ in M))
     metrics = list(dict.fromkeys(k for _, k in M))
-    R = {"args": vars(args), "n_users": len(U), "labels": G,
+    R = {"args": vars(args), "n_users": len(U), "labels": G, "nm_norms": NM,
          "rows": {n: {k: bootstrap_ci(M[n, k]) for k in metrics if (n, k) in M} for n in names},
          "diff_ours_minus": {n: {k: bootstrap_ci(M["ours", k] - M[n, k]) for k in metrics if (n, k) in M and k != "labelled"}
                              for n in names if n != "ours"}}
