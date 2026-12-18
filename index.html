@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RecCircuit: From Movies to Concepts to Recommendations</title>
+<meta name="description" content="Open a recommender, follow the reason for one user from movies to concepts to the recommendation, and test whether that reason is real.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a href="#hero">RecCircuit</a><a href="#question">Question</a><a href="#demo">Demo</a><a href="#how">How</a><a href="#true">Is it true?</a><a href="#map">Map</a><a href="#limits">Limits</a></nav>
+
+<section id="hero">
+  <div class="chain"><span class="chip m">Movies</span><span class="arrow">&rarr;</span><span class="chip c">Concepts</span><span class="arrow">&rarr;</span><span class="chip r">Recommendation</span></div>
+  <h1>RecCircuit</h1>
+  <h2 class="nou" style="font-weight:500;font-size:clamp(20px,3vw,28px);margin-bottom:6px">From Movies to Concepts to Recommendations</h2>
+  <p class="hl">We open a small recommender, follow its reason for one user, and test whether that reason is real.</p>
+  <div class="btns"><a class="btn main" href="https://github.com/SIAN-HONG/BigData2026-FinalProject">Code</a><a class="btn" href="#demo">Demo</a></div>
+  <p class="names">Group 4 &middot; 黃献竤 &middot; Huynh Nguyen Van Khanh &middot; 司徒立中 &middot; 蕭佳蘋 &middot; Chris Domingo</p>
+  <p class="names">NYCU Big Data Analytics, Fall 2026</p>
+  <!-- teaser video (add assets/teaser.mp4 and uncomment)
+  <video controls preload="none" poster="assets/teaser.jpg" style="width:100%;max-width:720px;border-radius:14px;margin-top:20px"><source src="assets/teaser.mp4" type="video/mp4"></video>
+  -->
+</section>
+
+<section id="question">
+  <h2>The question</h2>
+  <p class="sub">A recommender reads what you watched and predicts the next item, like a language model reads words. It gives a score, not a reason.</p>
+  <div class="q">
+    <div class="card"><span class="c-m">Aliens &middot; Mad Max 2 &middot; E.T. &hellip;</span></div>
+    <div class="arrow">&rarr;</div>
+    <div class="card c-r">The Terminator</div>
+  </div>
+  <p class="big">Why?</p>
+  <p class="sub">Without the real reason we cannot fix a bad recommendation, or trust a good one.</p>
+</section>
+
+<section id="demo">
+  <h2>Demo: follow one user's reason</h2>
+  <p class="sub">Pick a user. Hover or tap a movie or a concept. Link width = real strength inside the model.</p>
+  <div class="pick" id="pick" role="group" aria-label="Pick a user"></div>
+  <div class="card stage">
+    <div id="svgbox"></div>
+    <div id="tip"><span>Hover or tap a node or a link.</span></div>
+  </div>
+  <div class="steer" id="steer"></div>
+  <p class="cap" id="cap"></p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="sub">Three steps, one model: SASRec, a 2-layer transformer.</p>
+  <div class="grid">
+    <div class="card step"><b class="c-m">1 Movies</b>Score every movie in the history with Shapley values: which ones push the top pick?</div>
+    <div class="card step"><b class="c-c">2 Concepts</b>A transcoder replaces each MLP with 512 features. Rank the active ones by signed integrated gradients.</div>
+    <div class="card step"><b class="c-r">3 Recommendation</b>Link movie &rarr; concept (share lost when the movie is deleted) and concept &rarr; score.</div>
+  </div>
+</section>
+
+<section id="true">
+  <h2>Is it true?</h2>
+  <p class="sub">A reason that sounds right can still be wrong. Four tests on the model itself, 4 datasets x 3 seeds.</p>
+  <div id="tests" class="card"></div>
+  <p class="legend"><span class="c-c">&#9632;</span> ours &nbsp; <span style="color:var(--slate)">&#9632;</span> other methods &nbsp; <span style="color:var(--tan)">&#9632;</span> random. Bars in %, higher is better.</p>
+</section>
+
+<section id="map">
+  <h2>The map</h2>
+  <p class="sub">True to the model is not the same as matching human labels. Hover a dot.</p>
+  <div class="card stage" style="padding:8px"><div style="position:relative"><div id="mapbox"></div><div id="maptip"></div></div></div>
+  <p class="cap">Neurons match genre labels better than ours. Ours leads the sparse autoencoder on repair, but not significantly.</p>
+</section>
+
+<section id="limits">
+  <h2>Limits</h2>
+  <div class="cards">
+    <div class="card"><b>Ties and losses</b>Lead over sparse autoencoders is not significant. Neurons tie on movies and match genre labels better.</div>
+    <div class="card"><b>Names</b>Concept names were tested on one seed only. 76 vs 50 is one run.</div>
+    <div class="card"><b>Supervised directions</b>Genre directions (using labels) beat our concepts at deleting and steering.</div>
+    <div class="card"><b>Small model</b>One recommender type, four datasets, three seeds.</div>
+  </div>
+</section>
+
+<section id="refs">
+  <h2>References</h2>
+  <ul class="refs">
+    <li>SASRec (Kang &amp; McAuley, 2018): the recommender we open</li>
+    <li>Transcoders (Dunefsky et al., 2024): the concept layer</li>
+    <li>RecSAE, TRACE, SPINRec, PGPR / PEARLM (via hopwise): methods we compare against</li>
+    <li>MovieLens-1M, Amazon Reviews 2023: data</li>
+  </ul>
+  <p class="cap">Course project, Big Data Analytics, National Yang Ming Chiao Tung University, Fall 2026.</p>
+</section>
+<footer>RecCircuit &middot; Group 4 &middot; NYCU 2026</footer>
+<script src="assets/data.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
