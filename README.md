@@ -1,11 +1,11 @@
 <p align="center">
   <h1 align="center">RecCircuit: From Movies to Concepts to Recommendations</h1>
   <p align="center">
-    <strong>黃献竤</strong> (414551002)<sup>*</sup> ·
-    <strong>Huynh Nguyen Van Khanh</strong> (314561007)<sup>*</sup> ·
-    <strong>司徒立中</strong> (315551056)<sup>*</sup> ·
-    <strong>蕭佳蘋</strong> (315551078)<sup>*</sup> ·
-    <strong>Chris Domingo</strong> (315540018)<sup>*</sup>
+    <strong>黃献竤</strong><sup>*</sup> ·
+    <strong>Huynh Nguyen Van Khanh</strong><sup>*</sup> ·
+    <strong>司徒立中</strong><sup>*</sup> ·
+    <strong>蕭佳蘋</strong><sup>*</sup> ·
+    <strong>Chris Domingo</strong><sup>*</sup>
     <br>
     NYCU Big Data Analytics, Fall 2026, Group 4 · <sup>*</sup>Equal contribution
   </p>
