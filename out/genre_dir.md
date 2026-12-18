@@ -76,7 +76,7 @@ Mean over 12 runs. Wins (>/<) = runs where ours is significantly above / below t
 
 Steering absolute top-10 share (%): ours 8.2, genre_dir 10.7, genre_dir_nm 8.1, genre_dir_hist 11.0.
 
-Old rows vs `_gd` (new GPU: RTX 4090 gpu6, torch 2.15 vs earlier torch 2.7): del_flip / del_rank / labelled max |diff| 0.0003 (1 user in 3000); match max 0.011; del_drop within 13 % relative in the worst row (genre_dir_random, values ~0), other rows within ~1 %; steering means max |diff| 1e-5.
+Old rows vs `_gd` (new GPU: RTX 4090, torch 2.15 vs earlier torch 2.7): del_flip / del_rank / labelled max |diff| 0.0003 (1 user in 3000); match max 0.011; del_drop within 13 % relative in the worst row (genre_dir_random, values ~0), other rows within ~1 %; steering means max |diff| 1e-5.
 
 ### Conclusion
 

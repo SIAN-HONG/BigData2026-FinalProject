@@ -54,7 +54,7 @@ Experiments, findings and the 3-seed re-run are in [compare/README.md](../compar
 
 ## Slides
 
-`slides/Big_Data_Final_Project_v2.pptx` is the group deck with new result pages 8–14:
+`slides/Big_Data_Final_Project_v2.pptx` is the December progress deck (older numbers, see the README for the current ones), with result pages 8–14:
 
 - 8: reproduction checks
 - 9: ours vs TRACE vs RecSAE
@@ -104,8 +104,8 @@ python -m evals.items ml1m           # asserts on start: top-1 intact, deleting 
 - `out/` results as json (one file per eval, dataset and setting), E3's resumable stage caches, trace.py's json;
   `out/fig/` figures, `out/tests.txt` paired tests (run_all.sh), `out/logs/` run logs
 
-`data/` and `out/logs/` are git-ignored. `ckpt/` and `out/` are too large to keep current in git: the copies in git
-are from an older version of the code, so regenerate them with `run_all.sh` (or ask for the files).
+`data/` and `out/logs/` are git-ignored. The models in `ckpt/` and the results in `out/`
+are the ones behind the README tables; `run_all.sh` makes them again from scratch.
 
 Dictionary caches are named after the model file's md5, so a retrained model never loads an old dictionary
 (train.py also deletes that model's old dictionaries); a changed `config.DICT` makes loading fail until you delete them. E3's caches `out/naming_<data>_s<seed>_*` must be deleted by hand after retraining.

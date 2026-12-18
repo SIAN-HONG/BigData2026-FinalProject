@@ -120,7 +120,7 @@ write-ups are in `compare/`, and `compare/README.md` lists the commands in order
   [0.3, 12.2]. On RecSAE's own benchmark the AUC is 82.4 for ours, 71.0 for RecSAE k = 8 and 74.5 for RecSAE
   k = 32. On fidelity, ours beats k = 8 and ties k = 32.
 - **Limitations:** the newest film's direct residual path is not a node in the circuit, which breaks E2 on RecSAE's
-  one-layer model. Our lead over MLP neurons in E2 (44.5 vs 44.6) is inside the 1–3 point seed noise.
+  one-layer model. MLP neurons tie with us in E2 (44.2 vs 44.0 over 3 seeds, seed noise 1–3 points).
 - **3-seed re-run** (model seeds 0–2, `docs/rerun_3seeds.md`; leave-one-out stands in for TRACE). The table
   above is one seed. E2 holds: ours 44.2 ± 1.1, RecSAE 38.8 ± 1.1, leave-one-out 30.6 ± 1.1; ours − RecSAE is
   +5.4 and ours − leave-one-out +13.6, CI above 0 in every seed. E1 changes: at K = 16 RecSAE now leads,

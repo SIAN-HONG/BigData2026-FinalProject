@@ -50,7 +50,7 @@ bash download.sh ml1m             # no name = all; -j N = N files at once
 ## Quick Start
 ```bash
 python train.py ml1m --seed 0     # SASRec -> ckpt/sasrec_ml1m_s0.pt
-python trace.py ml1m              # one user's explanation (default: the Terminator user)
+python trace.py ml1m              # one user's explanation (default: the Terminator user); needs the data above
 python trace.py ml1m --steer Romance --strength 3   # also turn the Romance concept up
 ```
 `CUDA_VISIBLE_DEVICES= python trace.py ml1m` runs on CPU in seconds. Everything from scratch: `bash run_all.sh` (a few hours, one GPU). Per-eval commands and every flag: [docs/evaluation.md](docs/evaluation.md).
@@ -81,7 +81,7 @@ python trace.py ml1m --steer Romance --strength 3   # also turn the Romance conc
 | RecSAE-style SAE | 38.8 ± 1.1 |
 | leave-one-out (stands in for TRACE) | 30.6 ± 1.1 |
 
-Known weaknesses: the newest film's direct path is not a circuit node; RecSAE leads E1 at K = 16 on ML-1M over 3 seeds (51.0 vs 48.1); seed noise is 1-3 points. Full tables, reproductions of TRACE / RecSAE / PGPR / PEARLM and the 3-seed re-run: [compare/README.md](compare/README.md).
+Known weaknesses: the newest film's direct path is not a circuit node; RecSAE leads E1 at K = 16 on ML-1M over 3 seeds (51.0 vs 48.1); ranking our concepts by size beats our ranking on E1 (59.6 vs 56.6); seed noise is 1-3 points. Full tables, reproductions of TRACE / RecSAE / PGPR / PEARLM and the 3-seed re-run: [compare/README.md](compare/README.md).
 
 ## Repository Structure
 ```
