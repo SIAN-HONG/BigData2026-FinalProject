@@ -8,32 +8,40 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=Noto+Sans+TC:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>RecCircuit: From Movies to Concepts to Recommendations</h1>
-  <p class="authors"><span lang="zh-Hant">黃献竤</span>, <span>Huynh Nguyen Van Khanh</span>, <span lang="zh-Hant">司徒立中</span>, <span lang="zh-Hant">蕭佳蘋</span>, <span>Chris Domingo</span></p>
-  <p class="affil">National Yang Ming Chiao Tung University<br>Group 4, Big Data Analytics, Fall 2026</p>
-  <p class="links"><a href="https://github.com/SIAN-HONG/BigData2026-FinalProject">Code</a> <a href="#demo">Demo</a> <a href="https://github.com/SIAN-HONG/BigData2026-FinalProject/blob/main/slides/talk15.pdf">Slides</a></p>
+<nav class="top"><div class="in"><a class="brand" href="#">RecCircuit</a><div class="links"><a href="#intro">Intro</a><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#refs">References</a></div></div></nav>
+
+<header class="hero">
+  <h1>Rec<em>Circuit</em></h1>
+  <p class="subtitle">From Movies to Concepts to Recommendations</p>
+  <p class="authors"><span lang="zh-Hant">黃献竤*</span><span>Huynh Nguyen Van Khanh*</span><span lang="zh-Hant">司徒立中*</span><span lang="zh-Hant">蕭佳蘋*</span><span>Chris Domingo*</span></p>
+  <p class="affil">National Yang Ming Chiao Tung University &middot; Group 4, Big Data Analytics, Fall 2026</p>
+  <p class="eq">* Equal contribution</p>
+  <div class="buttons">
+    <a class="primary" href="https://github.com/SIAN-HONG/BigData2026-FinalProject"><svg viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>Code</a>
+    <a href="https://github.com/SIAN-HONG/BigData2026-FinalProject/blob/main/slides/talk15.pdf"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 21h8M12 16v5"/></svg>Slides</a>
+    <a href="#demo"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Demo</a>
+  </div>
 </header>
 
 <main>
-<figure>
-  <video id="teaser" muted loop playsinline controls preload="metadata" poster="assets/teaser.jpg" aria-label="Animation: the movies, concepts and links behind The Terminator for one user"><source src="assets/teaser.mp4" type="video/mp4"></video>
-  <figcaption><b>Figure 1.</b> Why the model recommends <i>The Terminator</i> to user 2516 of MovieLens-1M. Without <i>Aliens</i>, the score goes from 12.04 to 11.95. With the Romance concept turned up to 3&times; its usual peak, <i>Starman</i> comes first.</figcaption>
-</figure>
-
-<section class="text">
-  <h2>Abstract</h2>
-  <p>A recommender gives a score, not a reason. We open SASRec, a 2-layer transformer, and trace one user's top pick from the movies watched, to concepts inside the model, to the recommendation. Then we test the trace on the model itself, on 4 datasets with 3 seeds each. Our concepts repair the most score on average (41%), but the lead over a standard sparse autoencoder (39%) is not significant.</p>
+<section id="intro">
+  <div class="eyebrow">TL;DR</div>
+  <p class="tldr">A recommender gives a score, not a reason. We trace one user&rsquo;s top pick from the movies watched, to concepts inside the model, to the recommendation, and test the trace on 4 datasets.</p>
+  <figure class="fig">
+    <video id="teaser" muted loop playsinline controls preload="metadata" poster="assets/teaser.jpg" aria-label="Animation: the movies, concepts and links behind The Terminator for one user"><source src="assets/teaser.mp4" type="video/mp4"></video>
+    <figcaption><b>Figure 1.</b> User 2516 of MovieLens-1M. Without <i>Aliens</i>: 12.04 &rarr; 11.95. Romance turned up 3&times;: <i>Starman</i> comes first.</figcaption>
+  </figure>
 </section>
+</main>
 
 <section id="demo">
-  <h2>Demo</h2>
-  <p class="guide"><span>Pick a user, then click a concept: a switch inside the model, named after the category it mostly fires for.</span>
-  <span>Each line from a movie shows how much that concept drops when only that movie is removed and the model runs again. Thicker = drops more. Red = the concept gets stronger instead.</span></p>
+  <div class="eyebrow">Interactive demo</div>
+  <h2>Pick a user, <em>click a concept</em></h2>
+  <p class="guide">A concept is a switch inside the model. Thicker line = the concept drops more when only that movie is removed. Red = gets stronger.</p>
   <div class="pick" id="pick" role="group" aria-label="Pick a user"></div>
   <div class="card stage">
     <div id="svgbox"></div>
@@ -43,9 +51,10 @@
   <p class="cap" id="cap"></p>
 </section>
 
-<section>
-  <div class="text"><h2>Method</h2></div>
-  <figure>
+<main>
+<section id="method" class="wrap">
+  <div class="eyebrow">Method</div><h2>Movies, <em>concepts</em>, picks</h2>
+  <figure class="fig">
     <div class="panels">
 <svg viewBox="0 0 300 250" role="img" aria-label="Rows of 12 movies with some kept and some dropped, then one credit bar per movie">
 <text x="150" y="18" text-anchor="middle" font-size="15" fill="#253439" font-weight="600">(a) Which movies?</text>
@@ -92,57 +101,68 @@
 <text x="56.5" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">remove one movie</text><text x="225" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">change of each concept</text><text x="370.5" y="246" text-anchor="middle" font-size="12.5" fill="#56636A">top pick</text>
 </svg>
     </div>
-    <figcaption><b>Figure 2.</b> The three steps. Credits and changes are from user 2516, the lit switches in (b) are a sketch. (a) We try every combination of the last 12 movies and share the credit fairly. (b) A transcoder, a small network, copies a layer with 512 switches, 16 on at a time. Each switch is a concept. We rank them by how hard they push the score. (c) We remove one movie, run the model again, and see which concepts drop. Red gets stronger.</figcaption>
+    <figcaption><b>Figure 2.</b> User 2516. (a) Fair credit for each of the last 12 movies. (b) A transcoder copies a layer into 512 switches, 16 on; each switch is a concept. (c) Remove one movie and see which concepts drop.</figcaption>
   </figure>
 </section>
 
-<section>
-  <div class="text"><h2>Results</h2>
-  <p>A reason that sounds right can still be wrong. Table 1 gives four tests, and Figure 3 compares the methods.</p></div>
+<section id="results" class="wrap">
+  <div class="eyebrow">Results</div><h2>Four tests, <em>no clear winner</em></h2>
   <div class="tbl">
   <table>
-    <caption><b>Table 1.</b> Four tests, in %, higher is better. Mean of 12 runs: MovieLens-1M and Amazon Baby, Pet and Electronics, 3 seeds each. Names: movies only, 1 seed. Best in bold.</caption>
+    <caption><b>Table 1.</b> In %, higher is better, best in bold. Mean of 12 runs (4 datasets, 3 seeds); Names: movies only, 1 seed.</caption>
     <thead><tr><th scope="col">Test</th><th scope="col">Ours</th><th scope="col">Other methods</th><th scope="col">Random</th></tr></thead>
     <tbody>
-    <tr><th scope="row"><em>Movies</em>Delete the top 3 movies. Does the top pick change?</th><td>85.3</td><td><span><b>87.2</b> SPINRec</span></td><td>39.5</td></tr>
-    <tr><th scope="row"><em>Repair</em>Delete the key movie, repair 16 parts. How much of the score comes back?</th><td><b>41.2</b></td><td><span>39.3 SAE (standard)</span><span>37.4 neurons</span></td><td>12.8</td></tr>
-    <tr><th scope="row"><em>Switch off</em>Switch off 5 concepts. Does the top pick change?</th><td>35.9</td><td><span><b>63.7</b> category direction*</span><span>29.4 neurons</span></td><td>14.2</td></tr>
-    <tr><th scope="row"><em>Names</em>Can a judge guess from the name alone which users turn the concept on?</th><td><b>75.7</b></td><td><span>69.5 RecSAE</span></td><td>50&dagger;</td></tr>
+    <tr><th scope="row"><em>Movies</em>Delete top 3 movies: top pick changes?</th><td>85.3</td><td><span><b>87.2</b> SPINRec</span></td><td>39.5</td></tr>
+    <tr><th scope="row"><em>Repair</em>Delete key movie, repair 16 parts: score back?</th><td><b>41.2</b></td><td><span>39.3 SAE (standard)</span><span>37.4 neurons</span></td><td>12.8</td></tr>
+    <tr><th scope="row"><em>Switch off</em>Switch off 5 concepts: top pick changes?</th><td>35.9</td><td><span><b>63.7</b> category direction*</span><span>29.4 neurons</span></td><td>14.2</td></tr>
+    <tr><th scope="row"><em>Names</em>Name alone: which users turn it on?</th><td><b>75.7</b></td><td><span>69.5 RecSAE</span></td><td>50&dagger;</td></tr>
     </tbody>
   </table>
-  <p class="note">SAE: sparse autoencoder. * Supervised: uses category labels. &dagger; Shuffled names, a coin flip.</p>
+  <p class="note">SAE: sparse autoencoder. * Uses category labels. &dagger; Shuffled names.</p>
   </div>
-  <figure id="map">
+  <figure id="map" class="fig">
     <div id="mapbox"></div>
-    <figcaption><b>Figure 3.</b> Two different questions. Up: cut it, does the result change? Right: does one concept look like one category? Neurons match category labels better than ours (79 vs 72). Ours repairs more on average (41 vs 37). Mean of the same 12 runs. TRACE-like is leave-one-out on movies, so it has no concepts. Point at or tap a dot for its numbers.</figcaption>
+    <figcaption><b>Figure 3.</b> Up: cut it, does the result change? Right: one concept, one category? Mean of the same 12 runs. Tap a dot for numbers.</figcaption>
   </figure>
 </section>
 
-<section class="text">
-  <h2>Limits</h2>
+<section id="limits" class="wrap">
+  <div class="eyebrow">Limits</div><h2>What <em>not</em> to claim</h2>
   <ul>
-    <li>The lead over the standard sparse autoencoder is not significant. Neurons tie with ours on movies and match category labels better.</li>
-    <li>Names were tested on movies with one seed only: 76 vs 70 for RecSAE, a small lead.</li>
-    <li>Category directions, which use labels, beat our concepts at deleting and steering.</li>
-    <li>We tried one recommender type, four datasets and three seeds.</li>
+    <li>Lead over standard SAE: not significant.</li>
+    <li>Neurons tie with ours on movies, match categories better.</li>
+    <li>Names: movies only, 1 seed (76 vs 70).</li>
+    <li>Category directions (use labels) beat us at deleting and steering.</li>
+    <li>One recommender type, 4 datasets, 3 seeds.</li>
   </ul>
 </section>
 
-<section class="text" id="refs">
-  <h2>References</h2>
+<section id="refs" class="wrap">
+  <div class="eyebrow">References</div><h2>Built on</h2>
   <ol>
-    <li>Kang and McAuley. <a href="https://arxiv.org/abs/1808.09781">Self-Attentive Sequential Recommendation</a> (SASRec). ICDM 2018. The recommender we open.</li>
-    <li>Dunefsky, Chlenski and Nanda. <a href="https://arxiv.org/abs/2406.11944">Transcoders Find Interpretable LLM Feature Circuits</a>. NeurIPS 2024. The concept layer.</li>
+    <li>Kang and McAuley. <a href="https://arxiv.org/abs/1808.09781">Self-Attentive Sequential Recommendation</a> (SASRec). ICDM 2018.</li>
+    <li>Dunefsky, Chlenski and Nanda. <a href="https://arxiv.org/abs/2406.11944">Transcoders Find Interpretable LLM Feature Circuits</a>. NeurIPS 2024.</li>
     <li>Wang et al. <a href="https://arxiv.org/abs/2411.06112">Understanding Internal Representations of Recommendation Models with Sparse Autoencoders</a> (RecSAE). arXiv 2024.</li>
     <li>Barkan et al. <a href="https://arxiv.org/abs/2511.18047">Fidelity-Aware Recommendation Explanations via Stochastic Path Integration</a> (SPINRec). AAAI 2026.</li>
-    <li>Kim, Choi, Kim and Lee. <a href="https://doi.org/10.1145/3773078.3831796">TRACE: Targeted Ranking-Aware Counterfactual Explanation for Sequential Recommendation</a>. RecSys 2026. In Figure 3 we use leave-one-out in its place.</li>
+    <li>Kim, Choi, Kim and Lee. <a href="https://doi.org/10.1145/3773078.3831796">TRACE: Targeted Ranking-Aware Counterfactual Explanation for Sequential Recommendation</a>. RecSys 2026. Figure 3 uses leave-one-out instead.</li>
     <li>Xian et al. <a href="https://arxiv.org/abs/1906.05237">Reinforcement Knowledge Graph Reasoning for Explainable Recommendation</a> (PGPR). SIGIR 2019. Run with hopwise.</li>
     <li>Balloccu et al. <a href="https://arxiv.org/abs/2310.16452">Faithful Path Language Modeling for Explainable Recommendation over Knowledge Graph</a> (PEARLM). arXiv 2023. Run with hopwise.</li>
     <li>Data: MovieLens-1M, and Amazon Reviews 2023 (Hou et al., <a href="https://arxiv.org/abs/2403.03952">Bridging Language and Items for Retrieval and Recommendation</a>, arXiv 2024).</li>
   </ol>
 </section>
+
+<section id="bibtex" class="wrap">
+  <div class="eyebrow">Citation</div><h2>Cite <em>RecCircuit</em></h2>
+  <pre>@misc{reccircuit2026,
+  title  = {RecCircuit: From Movies to Concepts to Recommendations},
+  author = {Group 4},
+  year   = {2026},
+  note   = {Big Data Analytics, National Yang Ming Chiao Tung University},
+  url    = {https://github.com/SIAN-HONG/BigData2026-FinalProject}
+}</pre>
+</section>
 </main>
-<footer>Course project of Group 4 for Big Data Analytics, National Yang Ming Chiao Tung University, Fall 2026.</footer>
+<footer>Course project, Big Data Analytics, National Yang Ming Chiao Tung University, Fall 2026.</footer>
 <script src="assets/data.js"></script>
 <script src="main.js"></script>
 </body>
